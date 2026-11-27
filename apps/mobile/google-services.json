@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "576181334228",
+    "project_id": "house-boy-85244",
+    "storage_bucket": "house-boy-85244.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:576181334228:android:4b5b4abb7b2432c0b08b41",
+        "android_client_info": {
+          "package_name": "com.houseboy.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAiGeWuBq91iBMQa1nqrJNizgTtVGWDgX8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

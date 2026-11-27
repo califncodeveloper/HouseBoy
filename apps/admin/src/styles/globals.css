@@ -1,0 +1,86 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Primary Blue #1746A2 */
+    --primary: 220 75% 36%;
+    --primary-foreground: 0 0% 100%;
+
+    /* Accent Orange #FF8A24 */
+    --accent: 28 100% 57%;
+    --accent-foreground: 0 0% 100%;
+
+    /* Charcoal #182230 */
+    --foreground: 215 33% 14%;
+    --card-foreground: 215 33% 14%;
+    --popover-foreground: 215 33% 14%;
+
+    /* Background #F8F9FA */
+    --background: 210 17% 98%;
+
+    /* Crisp White #FFFFFF */
+    --card: 0 0% 100%;
+    --popover: 0 0% 100%;
+
+    /* Secondary / Muted Surface */
+    --secondary: 210 20% 96%;
+    --secondary-foreground: 215 33% 14%;
+    --muted: 210 20% 96%;
+    --muted-foreground: 215 16% 47%;
+
+    /* Border #E1E5EA */
+    --border: 215 16% 90%;
+    --input: 215 16% 90%;
+    --ring: 220 75% 36%;
+
+    /* Destructive Error #EF4444 */
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+
+    /* Success #10B981 */
+    --success: 160 84% 39%;
+    --success-foreground: 0 0% 100%;
+
+    /* Warning #F59E0B */
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    --background: 215 33% 14%;
+    --foreground: 210 17% 98%;
+    --card: 215 30% 18%;
+    --card-foreground: 210 17% 98%;
+    --popover: 215 30% 18%;
+    --popover-foreground: 210 17% 98%;
+    --primary: 220 75% 45%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 215 25% 22%;
+    --secondary-foreground: 210 17% 98%;
+    --muted: 215 25% 22%;
+    --muted-foreground: 215 16% 70%;
+    --accent: 28 100% 57%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 62% 30%;
+    --destructive-foreground: 210 17% 98%;
+    --border: 215 25% 25%;
+    --input: 215 25% 25%;
+    --ring: 220 75% 45%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-heading tracking-tight;
+  }
+}

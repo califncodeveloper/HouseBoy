@@ -1,0 +1,631 @@
+// ==============================================================================
+// House Boy — Prisma Schema (MySQL 8.0)
+// Definitive MVP Data Model: 21 Core Entities
+// ==============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ==============================================================================
+// ENUMS (14 System Enums)
+// ==============================================================================
+
+enum UserStatus {
+  active
+  inactive
+  suspended
+  pending
+}
+
+enum Role {
+  customer
+  worker
+  admin
+}
+
+enum WorkerVerificationStatus {
+  pending
+  approved
+  rejected
+  suspended
+}
+
+enum WorkerDocumentType {
+  aadhaar
+  pan_card
+  driving_license
+  police_clearance
+  trade_certificate
+  other
+}
+
+enum WorkerDocumentStatus {
+  pending
+  verified
+  rejected
+}
+
+enum PricingModel {
+  fixed
+  hourly
+  unit_based
+}
+
+enum AvailabilityExceptionType {
+  leave
+  unavailable
+  custom_hours
+}
+
+enum BookingStatus {
+  pending
+  confirmed
+  assigned
+  accepted
+  in_progress
+  completed
+  cancelled
+}
+
+enum AssignmentStatus {
+  offered
+  accepted
+  rejected
+  timed_out
+  cancelled
+}
+
+enum PaymentStatus {
+  pending
+  processing
+  paid
+  failed
+  refunded
+}
+
+enum PaymentProvider {
+  razorpay
+  cash_on_delivery
+  wallet
+}
+
+enum TransactionStatus {
+  initiated
+  authorized
+  captured
+  failed
+}
+
+enum RefundStatus {
+  pending
+  processed
+  failed
+}
+
+enum DeviceType {
+  ios
+  android
+  web
+}
+
+// ==============================================================================
+// 1. IDENTITY, ROLES & PROFILES
+// ==============================================================================
+
+model User {
+  id            String     @id @default(uuid()) @db.VarChar(36)
+  firebaseUid   String     @unique(map: "uq_users_firebase_uid") @map("firebase_uid") @db.VarChar(128)
+  email         String     @unique(map: "uq_users_email") @db.VarChar(255)
+  phone         String?    @unique(map: "uq_users_phone") @db.VarChar(20)
+  fullName      String     @map("full_name") @db.VarChar(100)
+  avatarUrl     String?    @map("avatar_url") @db.VarChar(512)
+  status        UserStatus @default(pending)
+  emailVerified Boolean    @default(false) @map("email_verified")
+  phoneVerified Boolean    @default(false) @map("phone_verified")
+  deletedAt     DateTime?  @map("deleted_at") @db.DateTime(3)
+  createdAt     DateTime   @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt     DateTime   @updatedAt @map("updated_at") @db.DateTime(3)
+
+  // Relations
+  userRoles              UserRole[]                   @relation("UserRoles")
+  assignedRoles          UserRole[]                   @relation("AssignedUserRoles")
+  customerProfile        CustomerProfile?
+  workerProfile          WorkerProfile?               @relation("WorkerProfileUser")
+  verifiedWorkerProfiles WorkerProfile[]              @relation("VerifiedWorkerProfiles")
+  verifiedDocuments      WorkerVerificationDocument[] @relation("VerifiedDocuments")
+  cancelledBookings      Booking[]                    @relation("CancelledBookings")
+  statusHistories        BookingStatusHistory[]       @relation("ChangedBookingStatusHistories")
+  initiatedRefunds       Refund[]                     @relation("InitiatedRefunds")
+  notifications          Notification[]
+  devices                UserDevice[]
+
+  @@index([status], map: "idx_users_status")
+  @@map("users")
+}
+
+model UserRole {
+  id         String   @id @default(uuid()) @db.VarChar(36)
+  userId     String   @map("user_id") @db.VarChar(36)
+  role       Role
+  assignedAt DateTime @default(now()) @map("assigned_at") @db.DateTime(3)
+  assignedBy String?  @map("assigned_by") @db.VarChar(36)
+
+  // Relations
+  user           User  @relation("UserRoles", fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_user_roles_user")
+  assignedByUser User? @relation("AssignedUserRoles", fields: [assignedBy], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "fk_user_roles_assigned_by")
+
+  @@unique([userId, role], map: "uq_user_roles_user_role")
+  @@index([role], map: "idx_user_roles_role")
+  @@map("user_roles")
+}
+
+model CustomerProfile {
+  id                    String   @id @default(uuid()) @db.VarChar(36)
+  userId                String   @unique(map: "uq_customer_profiles_user_id") @map("user_id") @db.VarChar(36)
+  preferredLanguage     String   @default("en") @map("preferred_language") @db.VarChar(10)
+  emergencyContactName  String?  @map("emergency_contact_name") @db.VarChar(100)
+  emergencyContactPhone String?  @map("emergency_contact_phone") @db.VarChar(20)
+  specialInstructions   String?  @map("special_instructions") @db.Text
+  createdAt             DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt             DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  // Relations
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_customer_profiles_user")
+  addresses CustomerAddress[]
+  bookings  Booking[]
+  payments  Payment[]
+  reviews   Review[]
+
+  @@map("customer_profiles")
+}
+
+model WorkerProfile {
+  id                 String                   @id @default(uuid()) @db.VarChar(36)
+  userId             String                   @unique(map: "uq_worker_profiles_user_id") @map("user_id") @db.VarChar(36)
+  verificationStatus WorkerVerificationStatus @default(pending) @map("verification_status")
+  bio                String?                  @db.Text
+  experienceYears    Decimal?                 @default(0.0) @map("experience_years") @db.Decimal(3, 1)
+  isAvailable        Boolean                  @default(true) @map("is_available")
+  isVerified         Boolean                  @default(false) @map("is_verified")
+  averageRating      Decimal                  @default(0.00) @map("average_rating") @db.Decimal(3, 2)
+  totalReviews       Int                      @default(0) @map("total_reviews") @db.UnsignedInt
+  totalCompletedJobs Int                      @default(0) @map("total_completed_jobs") @db.UnsignedInt
+  verifiedAt         DateTime?                @map("verified_at") @db.DateTime(3)
+  verifiedBy         String?                  @map("verified_by") @db.VarChar(36)
+  rejectionReason    String?                  @map("rejection_reason") @db.Text
+  createdAt          DateTime                 @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt          DateTime                 @updatedAt @map("updated_at") @db.DateTime(3)
+
+  // Relations
+  user                   User                          @relation("WorkerProfileUser", fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_worker_profiles_user")
+  verifiedByUser         User?                         @relation("VerifiedWorkerProfiles", fields: [verifiedBy], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "fk_worker_profiles_verified_by")
+  verificationDocuments  WorkerVerificationDocument[]
+  workerServices         WorkerService[]
+  availabilities         WorkerAvailability[]
+  availabilityExceptions WorkerAvailabilityException[]
+  assignments            BookingAssignment[]
+  reviews                Review[]
+
+  @@index([verificationStatus, isAvailable], map: "idx_worker_verification")
+  @@index([averageRating(sort: Desc), totalCompletedJobs(sort: Desc)], map: "idx_worker_rating")
+  @@map("worker_profiles")
+}
+
+model WorkerVerificationDocument {
+  id              String               @id @default(uuid()) @db.VarChar(36)
+  workerProfileId String               @map("worker_profile_id") @db.VarChar(36)
+  documentType    WorkerDocumentType   @map("document_type")
+  documentNumber  String?              @map("document_number") @db.VarChar(100)
+  fileUrl         String               @map("file_url") @db.VarChar(512)
+  status          WorkerDocumentStatus @default(pending)
+  rejectionReason String?              @map("rejection_reason") @db.VarChar(255)
+  verifiedAt      DateTime?            @map("verified_at") @db.DateTime(3)
+  verifiedBy      String?              @map("verified_by") @db.VarChar(36)
+  createdAt       DateTime             @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt       DateTime             @updatedAt @map("updated_at") @db.DateTime(3)
+
+  // Relations
+  workerProfile  WorkerProfile @relation(fields: [workerProfileId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_wvd_worker")
+  verifiedByUser User?         @relation("VerifiedDocuments", fields: [verifiedBy], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "fk_wvd_verified_by")
+
+  @@index([workerProfileId, status], map: "idx_wvd_worker_status")
+  @@map("worker_verification_documents")
+}
+
+// ==============================================================================
+// 2. CUSTOMER ADDRESSES
+// ==============================================================================
+
+model CustomerAddress {
+  id                String    @id @default(uuid()) @db.VarChar(36)
+  customerProfileId String    @map("customer_profile_id") @db.VarChar(36)
+  label             String    @default("Home") @db.VarChar(50)
+  recipientName     String    @map("recipient_name") @db.VarChar(100)
+  recipientPhone    String    @map("recipient_phone") @db.VarChar(20)
+  addressLine1      String    @map("address_line_1") @db.VarChar(255)
+  addressLine2      String?   @map("address_line_2") @db.VarChar(255)
+  landmark          String?   @db.VarChar(150)
+  city              String    @db.VarChar(100)
+  state             String    @db.VarChar(100)
+  postalCode        String    @map("postal_code") @db.VarChar(20)
+  countryCode       String    @default("IN") @map("country_code") @db.VarChar(2)
+  latitude          Decimal?  @db.Decimal(10, 7)
+  longitude         Decimal?  @db.Decimal(10, 7)
+  isDefault         Boolean   @default(false) @map("is_default")
+  deletedAt         DateTime? @map("deleted_at") @db.DateTime(3)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  // Relations
+  customerProfile CustomerProfile @relation(fields: [customerProfileId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_cust_addr_customer")
+
+  @@index([customerProfileId, isDefault, deletedAt], map: "idx_cust_addr_customer")
+  @@index([latitude, longitude], map: "idx_cust_addr_geo")
+  @@map("customer_addresses")
+}
+
+// ==============================================================================
+// 3. CATALOG, SERVICES & PRICING
+// ==============================================================================
+
+model ServiceCategory {
+  id           String    @id @default(uuid()) @db.VarChar(36)
+  slug         String    @unique(map: "uq_service_categories_slug") @db.VarChar(60)
+  name         String    @db.VarChar(100)
+  description  String?   @db.Text
+  iconUrl      String?   @map("icon_url") @db.VarChar(512)
+  displayOrder Int       @default(0) @map("display_order")
+  isActive     Boolean   @default(true) @map("is_active")
+  deletedAt    DateTime? @map("deleted_at") @db.DateTime(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  // Relations
+  services Service[]
+
+  @@index([isActive, displayOrder], map: "idx_service_categories_active")
+  @@map("service_categories")
+}
+
+model Service {
+  id                       String    @id @default(uuid()) @db.VarChar(36)
+  categoryId               String    @map("category_id") @db.VarChar(36)
+  slug                     String    @unique(map: "uq_services_slug") @db.VarChar(80)
+  name                     String    @db.VarChar(150)
+  shortDescription         String?   @map("short_description") @db.VarChar(300)
+  description              String?   @db.Text
+  estimatedDurationMinutes Int       @default(60) @map("estimated_duration_minutes") @db.UnsignedInt
+  minimumDurationMinutes   Int       @default(60) @map("minimum_duration_minutes") @db.UnsignedInt
+  isActive                 Boolean   @default(true) @map("is_active")
+  deletedAt                DateTime? @map("deleted_at") @db.DateTime(3)
+  createdAt                DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt                DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  // Relations
+  category       ServiceCategory  @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_services_category")
+  pricing        ServicePricing[]
+  workerServices WorkerService[]
+  bookings       Booking[]
+
+  @@index([categoryId, isActive], map: "idx_services_category")
+  @@map("services")
+}
+
+model ServicePricing {
+  id             String       @id @default(uuid()) @db.VarChar(36)
+  serviceId      String       @map("service_id") @db.VarChar(36)
+  pricingModel   PricingModel @default(fixed) @map("pricing_model")
+  basePrice      Decimal      @map("base_price") @db.Decimal(12, 2)
+  currency       String       @default("INR") @db.VarChar(3)
+  taxRatePercent Decimal      @default(18.00) @map("tax_rate_percent") @db.Decimal(5, 2)
+  effectiveFrom  DateTime     @map("effective_from") @db.DateTime(3)
+  effectiveTo    DateTime?    @map("effective_to") @db.DateTime(3)
+  isActive       Boolean      @default(true) @map("is_active")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
+
+  // Relations
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_service_pricing_service")
+
+  @@index([serviceId, isActive, effectiveFrom, effectiveTo], map: "idx_service_pricing_lookup")
+  @@map("service_pricing")
+}
+
+model WorkerService {
+  id              String   @id @default(uuid()) @db.VarChar(36)
+  workerProfileId String   @map("worker_profile_id") @db.VarChar(36)
+  serviceId       String   @map("service_id") @db.VarChar(36)
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  // Relations
+  workerProfile WorkerProfile @relation(fields: [workerProfileId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_ws_worker")
+  service       Service       @relation(fields: [serviceId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_ws_service")
+
+  @@unique([workerProfileId, serviceId], map: "uq_worker_services_pair")
+  @@index([serviceId, isActive, workerProfileId], map: "idx_worker_services_service")
+  @@map("worker_services")
+}
+
+// ==============================================================================
+// 4. WORKER AVAILABILITY & SCHEDULING
+// ==============================================================================
+
+model WorkerAvailability {
+  id              String   @id @default(uuid()) @db.VarChar(36)
+  workerProfileId String   @map("worker_profile_id") @db.VarChar(36)
+  dayOfWeek       Int      @map("day_of_week") @db.UnsignedTinyInt
+  startTime       DateTime @map("start_time") @db.Time(0)
+  endTime         DateTime @map("end_time") @db.Time(0)
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  // Relations
+  workerProfile WorkerProfile @relation(fields: [workerProfileId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_wa_worker")
+
+  @@index([workerProfileId, dayOfWeek, isActive], map: "idx_wa_worker_day")
+  @@map("worker_availability")
+}
+
+model WorkerAvailabilityException {
+  id              String                    @id @default(uuid()) @db.VarChar(36)
+  workerProfileId String                    @map("worker_profile_id") @db.VarChar(36)
+  exceptionDate   DateTime                  @map("exception_date") @db.Date
+  exceptionType   AvailabilityExceptionType @default(leave) @map("exception_type")
+  startTime       DateTime?                 @map("start_time") @db.Time(0)
+  endTime         DateTime?                 @map("end_time") @db.Time(0)
+  reason          String?                   @db.VarChar(255)
+  createdAt       DateTime                  @default(now()) @map("created_at") @db.DateTime(3)
+
+  // Relations
+  workerProfile WorkerProfile @relation(fields: [workerProfileId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_wae_worker")
+
+  @@index([workerProfileId, exceptionDate], map: "idx_wae_worker_date")
+  @@map("worker_availability_exceptions")
+}
+
+// ==============================================================================
+// 5. BOOKINGS, DISPATCH & AUDIT
+// ==============================================================================
+
+model Booking {
+  id                       String        @id @default(uuid()) @db.VarChar(36)
+  bookingReference         String        @unique(map: "uq_bookings_reference") @map("booking_reference") @db.VarChar(20)
+  customerProfileId        String        @map("customer_profile_id") @db.VarChar(36)
+  serviceId                String        @map("service_id") @db.VarChar(36)
+  status                   BookingStatus @default(pending)
+  scheduledDate            DateTime      @map("scheduled_date") @db.Date
+  scheduledStartTime       DateTime      @map("scheduled_start_time") @db.DateTime(3)
+  scheduledEndTime         DateTime      @map("scheduled_end_time") @db.DateTime(3)
+  estimatedDurationMinutes Int           @map("estimated_duration_minutes") @db.UnsignedInt
+  actualStartTime          DateTime?     @map("actual_start_time") @db.DateTime(3)
+  actualEndTime            DateTime?     @map("actual_end_time") @db.DateTime(3)
+
+  // Address Snapshot (Immutable Point-in-Time Record)
+  addressLabel   String   @map("address_label") @db.VarChar(50)
+  recipientName  String   @map("recipient_name") @db.VarChar(100)
+  recipientPhone String   @map("recipient_phone") @db.VarChar(20)
+  addressLine1   String   @map("address_line_1") @db.VarChar(255)
+  addressLine2   String?  @map("address_line_2") @db.VarChar(255)
+  landmark       String?  @db.VarChar(150)
+  city           String   @db.VarChar(100)
+  state          String   @db.VarChar(100)
+  postalCode     String   @map("postal_code") @db.VarChar(20)
+  latitude       Decimal? @db.Decimal(10, 7)
+  longitude      Decimal? @db.Decimal(10, 7)
+
+  // Pricing Snapshot (Immutable Point-in-Time Record)
+  pricingModel   PricingModel @map("pricing_model")
+  basePrice      Decimal      @map("base_price") @db.Decimal(12, 2)
+  taxAmount      Decimal      @default(0.00) @map("tax_amount") @db.Decimal(12, 2)
+  discountAmount Decimal      @default(0.00) @map("discount_amount") @db.Decimal(12, 2)
+  totalAmount    Decimal      @map("total_amount") @db.Decimal(12, 2)
+  currency       String       @default("INR") @db.VarChar(3)
+
+  // Instructions & Cancellation
+  customerInstructions String?   @map("customer_instructions") @db.Text
+  cancellationReason   String?   @map("cancellation_reason") @db.VarChar(500)
+  cancelledBy          String?   @map("cancelled_by") @db.VarChar(36)
+  cancelledAt          DateTime? @map("cancelled_at") @db.DateTime(3)
+  createdAt            DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt            DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  // Relations
+  customerProfile CustomerProfile        @relation(fields: [customerProfileId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_bookings_customer")
+  service         Service                @relation(fields: [serviceId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_bookings_service")
+  cancelledByUser User?                  @relation("CancelledBookings", fields: [cancelledBy], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "fk_bookings_cancelled_by")
+  assignments     BookingAssignment[]
+  statusHistories BookingStatusHistory[]
+  payment         Payment?
+  review          Review?
+
+  @@index([customerProfileId, status, scheduledDate(sort: Desc)], map: "idx_bookings_customer_history")
+  @@index([scheduledDate, scheduledStartTime, scheduledEndTime, status], map: "idx_bookings_schedule_conflict")
+  @@index([status, scheduledDate, serviceId], map: "idx_bookings_admin_search")
+  @@index([serviceId, status], map: "idx_bookings_service")
+  @@map("bookings")
+}
+
+model BookingAssignment {
+  id              String           @id @default(uuid()) @db.VarChar(36)
+  bookingId       String           @map("booking_id") @db.VarChar(36)
+  workerProfileId String           @map("worker_profile_id") @db.VarChar(36)
+  status          AssignmentStatus @default(offered)
+  rejectionReason String?          @map("rejection_reason") @db.VarChar(255)
+  offeredAt       DateTime         @default(now()) @map("offered_at") @db.DateTime(3)
+  respondedAt     DateTime?        @map("responded_at") @db.DateTime(3)
+  expiresAt       DateTime         @map("expires_at") @db.DateTime(3)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.DateTime(3)
+
+  // Active Assignment Constraint (Constraint A)
+  // Enforced at DB level by MySQL virtual generated column:
+  //   `active_booking_id VARCHAR(36) GENERATED ALWAYS AS (IF(status IN ('offered', 'accepted'), booking_id, NULL)) VIRTUAL`
+  //   `UNIQUE INDEX uq_ba_active_booking (active_booking_id)`
+  // Declared with @ignore so Prisma Client excludes it from write operations while coexisting with custom migration SQL.
+  activeBookingId String? @unique(map: "uq_ba_active_booking") @map("active_booking_id") @ignore @db.VarChar(36)
+
+  // Relations
+  booking       Booking       @relation(fields: [bookingId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_ba_booking")
+  workerProfile WorkerProfile @relation(fields: [workerProfileId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_ba_worker")
+
+  @@index([bookingId, status], map: "idx_ba_booking_status")
+  @@index([workerProfileId, status, expiresAt], map: "idx_ba_worker_schedule")
+  @@index([workerProfileId, status, offeredAt], map: "idx_ba_worker_status")
+  @@map("booking_assignments")
+}
+
+model BookingStatusHistory {
+  id              String         @id @default(uuid()) @db.VarChar(36)
+  bookingId       String         @map("booking_id") @db.VarChar(36)
+  fromStatus      BookingStatus? @map("from_status")
+  toStatus        BookingStatus  @map("to_status")
+  changedByUserId String?        @map("changed_by_user_id") @db.VarChar(36)
+  reason          String?        @db.VarChar(255)
+  createdAt       DateTime       @default(now()) @map("created_at") @db.DateTime(3)
+
+  // Relations
+  booking       Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_bsh_booking")
+  changedByUser User?   @relation("ChangedBookingStatusHistories", fields: [changedByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "fk_bsh_user")
+
+  @@index([bookingId, createdAt(sort: Asc)], map: "idx_bsh_booking_timeline")
+  @@map("booking_status_histories")
+}
+
+// ==============================================================================
+// 6. BILLING, PAYMENTS & REFUNDS
+// ==============================================================================
+
+model Payment {
+  id                String        @id @default(uuid()) @db.VarChar(36)
+  bookingId         String        @unique(map: "uq_payments_booking") @map("booking_id") @db.VarChar(36)
+  customerProfileId String        @map("customer_profile_id") @db.VarChar(36)
+  totalAmount       Decimal       @map("total_amount") @db.Decimal(12, 2)
+  paidAmount        Decimal       @default(0.00) @map("paid_amount") @db.Decimal(12, 2)
+  refundedAmount    Decimal       @default(0.00) @map("refunded_amount") @db.Decimal(12, 2)
+  currency          String        @default("INR") @db.VarChar(3)
+  status            PaymentStatus @default(pending)
+  createdAt         DateTime      @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.DateTime(3)
+
+  // Relations
+  booking         Booking              @relation(fields: [bookingId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_payments_booking")
+  customerProfile CustomerProfile      @relation(fields: [customerProfileId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_payments_customer")
+  transactions    PaymentTransaction[]
+  refunds         Refund[]
+
+  @@index([customerProfileId, status], map: "idx_payments_customer_status")
+  @@map("payments")
+}
+
+model PaymentTransaction {
+  id                String            @id @default(uuid()) @db.VarChar(36)
+  paymentId         String            @map("payment_id") @db.VarChar(36)
+  idempotencyKey    String            @unique(map: "uq_pt_idempotency") @map("idempotency_key") @db.VarChar(100)
+  provider          PaymentProvider   @default(razorpay)
+  providerOrderId   String?           @map("provider_order_id") @db.VarChar(128)
+  providerPaymentId String?           @unique(map: "uq_pt_provider_payment") @map("provider_payment_id") @db.VarChar(128)
+  providerSignature String?           @map("provider_signature") @db.VarChar(255)
+  amount            Decimal           @db.Decimal(12, 2)
+  currency          String            @default("INR") @db.VarChar(3)
+  status            TransactionStatus @default(initiated)
+  paymentMethod     String?           @map("payment_method") @db.VarChar(50)
+  errorCode         String?           @map("error_code") @db.VarChar(100)
+  errorDescription  String?           @map("error_description") @db.Text
+  createdAt         DateTime          @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt         DateTime          @updatedAt @map("updated_at") @db.DateTime(3)
+
+  // Relations
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_pt_payment")
+
+  @@index([paymentId, status], map: "idx_pt_payment")
+  @@index([providerOrderId], map: "idx_pt_provider_order")
+  @@map("payment_transactions")
+}
+
+model Refund {
+  id               String       @id @default(uuid()) @db.VarChar(36)
+  paymentId        String       @map("payment_id") @db.VarChar(36)
+  amount           Decimal      @db.Decimal(12, 2)
+  currency         String       @default("INR") @db.VarChar(3)
+  providerRefundId String?      @unique(map: "uq_refunds_provider_ref") @map("provider_refund_id") @db.VarChar(128)
+  status           RefundStatus @default(pending)
+  reason           String       @db.VarChar(255)
+  initiatedBy      String       @map("initiated_by") @db.VarChar(36)
+  createdAt        DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt        DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
+
+  // Relations
+  payment         Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_refunds_payment")
+  initiatedByUser User    @relation("InitiatedRefunds", fields: [initiatedBy], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_refunds_initiated_by")
+
+  @@index([paymentId, status], map: "idx_refunds_payment")
+  @@map("refunds")
+}
+
+// ==============================================================================
+// 7. TRUST, SAFETY & ENGAGEMENT
+// ==============================================================================
+
+model Review {
+  id                String   @id @default(uuid()) @db.VarChar(36)
+  bookingId         String   @unique(map: "uq_reviews_booking") @map("booking_id") @db.VarChar(36)
+  customerProfileId String   @map("customer_profile_id") @db.VarChar(36)
+  workerProfileId   String   @map("worker_profile_id") @db.VarChar(36)
+  rating            Int      @db.UnsignedTinyInt
+  comment           String?  @db.Text
+  isPublished       Boolean  @default(true) @map("is_published")
+  createdAt         DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  // Relations
+  booking         Booking         @relation(fields: [bookingId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_reviews_booking")
+  customerProfile CustomerProfile @relation(fields: [customerProfileId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_reviews_customer")
+  workerProfile   WorkerProfile   @relation(fields: [workerProfileId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_reviews_worker")
+
+  @@index([workerProfileId, isPublished, rating], map: "idx_reviews_worker")
+  @@index([customerProfileId], map: "idx_reviews_customer")
+  @@map("reviews")
+}
+
+model Notification {
+  id        String    @id @default(uuid()) @db.VarChar(36)
+  userId    String    @map("user_id") @db.VarChar(36)
+  title     String    @db.VarChar(150)
+  message   String    @db.Text
+  type      String    @db.VarChar(50)
+  metadata  Json?
+  isRead    Boolean   @default(false) @map("is_read")
+  readAt    DateTime? @map("read_at") @db.DateTime(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_notifications_user")
+
+  @@index([userId, isRead, createdAt(sort: Desc)], map: "idx_notifications_user_unread")
+  @@map("notifications")
+}
+
+model UserDevice {
+  id         String     @id @default(uuid()) @db.VarChar(36)
+  userId     String     @map("user_id") @db.VarChar(36)
+  fcmToken   String     @unique(map: "uq_user_devices_token") @map("fcm_token") @db.VarChar(255)
+  deviceType DeviceType @map("device_type")
+  appVersion String?    @map("app_version") @db.VarChar(30)
+  isActive   Boolean    @default(true) @map("is_active")
+  lastSeenAt DateTime   @default(now()) @map("last_seen_at") @db.DateTime(3)
+  createdAt  DateTime   @default(now()) @map("created_at") @db.DateTime(3)
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "fk_user_devices_user")
+
+  @@index([userId, isActive], map: "idx_user_devices_user")
+  @@map("user_devices")
+}
