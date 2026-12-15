@@ -10,6 +10,8 @@ export interface DatabaseStatus {
 
 // Reusable Prisma Client instance
 export const prisma = new PrismaClient({
+  // Remote/serverless MySQL adds per-query latency; the 5s default aborts multi-step transactions.
+  transactionOptions: { maxWait: 10_000, timeout: 30_000 },
   log:
     env.NODE_ENV === 'development'
       ? [
@@ -20,10 +22,11 @@ export const prisma = new PrismaClient({
       : [{ emit: 'event', level: 'error' }],
 });
 
+prisma.$on('error' as never, (e: unknown) => {
+  logger.error({ err: e }, 'Prisma error');
+});
+
 if (env.NODE_ENV === 'development') {
-  prisma.$on('error' as never, (e: unknown) => {
-    logger.error({ err: e }, 'Prisma error');
-  });
   prisma.$on('warn' as never, (e: unknown) => {
     logger.warn({ warning: e }, 'Prisma warning');
   });
