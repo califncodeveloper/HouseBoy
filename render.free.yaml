@@ -1,0 +1,23 @@
+# Free-plan variant (no card needed for the web service). Use for testing, not launch:
+# the service sleeps after ~15 min idle, so job alarms and polling stop until the next request wakes it.
+# No MySQL here (Render has none on free): use an external MySQL 8 and set DATABASE_URL.
+# Free plans have no pre-deploy command or shell, so run the one-time DB setup from your own machine (see chat).
+services:
+  - type: web
+    name: house-boy-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    envVars:
+      - { key: NODE_ENV, value: production }
+      - { key: API_PREFIX, value: /api/v1 }
+      - { key: PAYMENT_MODE, value: razorpay }
+      - { key: DATABASE_URL, sync: false }
+      - { key: CORS_ORIGINS, sync: false }
+      - { key: FIREBASE_PROJECT_ID, sync: false }
+      - { key: FIREBASE_CLIENT_EMAIL, sync: false }
+      - { key: FIREBASE_PRIVATE_KEY, sync: false }
+      - { key: RAZORPAY_KEY_ID, sync: false }
+      - { key: RAZORPAY_KEY_SECRET, sync: false }
+      - { key: RAZORPAY_WEBHOOK_SECRET, sync: false }
