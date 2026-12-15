@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, type ViewStyle } from 'react-native';
 import { colors } from '../theme/colors';
 import { typography } from '../theme/typography';
 import { HBButton } from './HBButton';
+import { Glyph } from './Glyph';
 
 export interface EmptyStateProps {
   icon?: string;
@@ -26,7 +27,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   return (
     <View style={[styles.container, style]} testID={testID} accessibilityRole="alert">
       <View style={styles.iconCircle}>
-        <Text style={styles.iconText}>{icon}</Text>
+        <Glyph style={styles.iconText}>{icon}</Glyph>
       </View>
       <Text style={styles.title} testID={`${testID}-title`}>{title}</Text>
       <Text style={styles.description} testID={`${testID}-description`}>{description}</Text>

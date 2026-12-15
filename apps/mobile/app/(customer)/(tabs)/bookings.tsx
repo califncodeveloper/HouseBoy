@@ -19,6 +19,7 @@ import {
 } from '../../../src/components';
 import { useBookingsListQuery } from '../../../src/hooks/useCustomerQueries';
 import type { BookingFilterTab, BookingSummary } from '../../../src/types/customer.types';
+import { Glyph } from '../../../src/components/Glyph';
 
 const FILTER_TABS: { key: BookingFilterTab; label: string }[] = [
   { key: 'all', label: 'All' },
@@ -200,13 +201,13 @@ export default function CustomerBookingsScreen() {
                 ) : null}
 
                 <Text style={styles.scheduleText}>
-                  📅 {booking.scheduledDate} • 🕒 {formatSlotTime(booking.scheduledStartTime)}
+                  {booking.scheduledDate} • {formatSlotTime(booking.scheduledStartTime)}
                   {booking.scheduledEndTime ? ` - ${formatSlotTime(booking.scheduledEndTime)}` : ''}
                 </Text>
 
                 {booking.assignedWorker ? (
                   <View style={styles.workerRow}>
-                    <Text style={styles.workerIcon}>👷</Text>
+                    <Glyph style={styles.workerIcon}>👷</Glyph>
                     <Text style={styles.workerText}>
                       Assigned: {booking.assignedWorker.fullName} (
                       {booking.assignedWorker.averageRating.toFixed(1)} ★)
@@ -231,7 +232,7 @@ export default function CustomerBookingsScreen() {
 
                 {booking.addressSummary ? (
                   <Text style={styles.addressText} numberOfLines={1}>
-                    📍 {booking.addressSummary}
+                    {booking.addressSummary}
                   </Text>
                 ) : null}
 

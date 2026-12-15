@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, type ViewStyle } from 'react-native';
+import { Glyph } from './Glyph';
 
 export type AlertType = 'error' | 'warning' | 'info' | 'success';
 
@@ -64,7 +65,7 @@ export const HBAlert: React.FC<HBAlertProps> = ({
       testID={testID}
       accessibilityRole="alert"
     >
-      <Text style={styles.icon}>{theme.icon}</Text>
+      <Glyph style={styles.icon}>{theme.icon}</Glyph>
       <View style={styles.textContainer}>
         {title ? (
           <Text style={[styles.title, { color: theme.text }]}>{title}</Text>

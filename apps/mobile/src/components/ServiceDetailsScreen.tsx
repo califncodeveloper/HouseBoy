@@ -4,6 +4,7 @@ import {
   Text,
   StyleSheet,
   ScrollView,
+  Image,
   RefreshControl,
   type ViewStyle,
 } from 'react-native';
@@ -14,6 +15,8 @@ import { LoadingSkeleton } from './LoadingSkeleton';
 import { EmptyState } from './EmptyState';
 import { ErrorState } from './ErrorState';
 import type { ServiceDetailItem } from '../types/customer.types';
+import { Glyph } from './Glyph';
+import { getServiceImage } from '../constants/serviceImages';
 
 export interface ServiceDetailsScreenProps {
   service: ServiceDetailItem | null | undefined;
@@ -101,7 +104,10 @@ export const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
     return currentPricing.pricingModel;
   };
 
+  const heroImage = getServiceImage(service.slug, service.category?.slug);
+
   return (
+    <View style={styles.screen}>
     <ScrollView
       contentContainerStyle={[styles.container, style]}
       refreshControl={
@@ -116,6 +122,11 @@ export const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
       }
       testID={testID}
     >
+      {heroImage ? (
+        <View style={styles.hero} testID={`${testID}-hero`}>
+          <Image source={heroImage} style={styles.heroImage} resizeMode="contain" accessibilityLabel={service.name} />
+        </View>
+      ) : null}
       <View style={styles.contentCard} testID={`${testID}-card`}>
         {/* Category Pill */}
         {service.category?.name ? (
@@ -141,14 +152,14 @@ export const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
           <View style={styles.metricCard}>
             <Text style={styles.metricLabel}>Estimated Duration</Text>
             <Text style={styles.metricValue} testID={`${testID}-estimated-duration`}>
-              ⏱️ {service.estimatedDurationMinutes ?? '—'} mins
+              {service.estimatedDurationMinutes ?? '—'} mins
             </Text>
           </View>
 
           <View style={styles.metricCard}>
             <Text style={styles.metricLabel}>Minimum Duration</Text>
             <Text style={styles.metricValue} testID={`${testID}-minimum-duration`}>
-              ⏳ {service.minimumDurationMinutes ?? service.estimatedDurationMinutes ?? '—'} mins
+              {service.minimumDurationMinutes ?? service.estimatedDurationMinutes ?? '—'} mins
             </Text>
           </View>
         </View>
@@ -157,7 +168,7 @@ export const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
           <View style={styles.metricCard}>
             <Text style={styles.metricLabel}>Pricing Model</Text>
             <Text style={styles.metricValue} testID={`${testID}-pricing-model`}>
-              📋 {getPricingModelLabel()}
+              {getPricingModelLabel()}
             </Text>
           </View>
 
@@ -186,21 +197,11 @@ export const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
           </Text>
         </View>
 
-        {/* Pricing State & Booking CTA */}
-        {hasApprovedPricing ? (
-          <View style={styles.bookingActionContainer}>
-            <HBButton
-              title="Book Service"
-              variant="primary"
-              size="lg"
-              onPress={() => onBookNow?.(service)}
-              testID="service-book-now-button"
-            />
-          </View>
-        ) : (
+        {/* Pricing-pending notice (approved pricing uses the sticky bar below) */}
+        {!hasApprovedPricing ? (
           <View style={styles.pricingUnavailableBanner} testID="service-rate-pending-banner">
             <View style={styles.bannerHeaderRow}>
-              <Text style={styles.bannerIcon}>⚠️</Text>
+              <Glyph style={styles.bannerIcon}>⚠️</Glyph>
               <Text style={styles.bannerTitle}>Pricing Pending Approval</Text>
             </View>
             <Text style={styles.bannerMessage}>
@@ -217,7 +218,7 @@ export const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
               testID="service-book-now-button"
             />
           </View>
-        )}
+        ) : null}
 
         {/* Back Button */}
         {onBack ? (
@@ -232,10 +233,54 @@ export const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
         ) : null}
       </View>
     </ScrollView>
+    {hasApprovedPricing ? (
+      <View style={styles.stickyBar} testID="service-sticky-bar">
+        <View>
+          <Text style={styles.stickyLabel}>Total</Text>
+          <Text style={styles.stickyPrice}>{formatPricingDisplay()}</Text>
+        </View>
+        <HBButton
+          title="Book Service"
+          variant="primary"
+          size="lg"
+          onPress={() => onBookNow?.(service)}
+          style={styles.stickyButton}
+          testID="service-book-now-button"
+        />
+      </View>
+    ) : null}
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  hero: { borderRadius: 16, marginBottom: 12, overflow: 'hidden', backgroundColor: '#EAEAEA' },
+  heroImage: { width: '100%', height: 280 },
+  stickyBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 16,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 28,
+    backgroundColor: colors.white,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  stickyLabel: {
+    fontFamily: typography.fonts.body,
+    fontSize: typography.sizes.xs,
+    color: colors.text.secondary,
+  },
+  stickyPrice: {
+    fontFamily: typography.fonts.heading,
+    fontSize: typography.sizes.lg,
+    fontWeight: typography.weights.bold,
+    color: colors.primary.DEFAULT,
+  },
+  stickyButton: { flex: 1 },
   container: {
     padding: 16,
     paddingBottom: 40,

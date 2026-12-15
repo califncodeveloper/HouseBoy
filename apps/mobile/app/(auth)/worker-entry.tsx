@@ -13,6 +13,7 @@ import { useAuth } from '../../src/hooks/useAuth';
 import { HBLogo } from '../../src/components/HBLogo';
 import { HBButton } from '../../src/components/HBButton';
 import { colors } from '../../src/theme/colors';
+import { Glyph } from '../../src/components/Glyph';
 
 export default function WorkerEntryScreen() {
   const router = useRouter();
@@ -83,7 +84,7 @@ export default function WorkerEntryScreen() {
             {steps.map((step) => (
               <View key={step.number} style={styles.stepItem} testID={`worker-step-${step.number}`}>
                 <View style={styles.stepIconContainer}>
-                  <Text style={styles.stepIcon}>{step.icon}</Text>
+                  <Glyph style={styles.stepIcon}>{step.icon}</Glyph>
                   <View style={styles.stepNumberBadge}>
                     <Text style={styles.stepNumberText}>{step.number}</Text>
                   </View>
@@ -99,7 +100,7 @@ export default function WorkerEntryScreen() {
 
         {/* Notice of Vetting Standards */}
         <View style={styles.securityNoticeCard}>
-          <Text style={styles.securityNoticeTitle}>🛡️ Zero-Compromise Trust Guarantee</Text>
+          <Text style={styles.securityNoticeTitle}>Zero-Compromise Trust Guarantee</Text>
           <Text style={styles.securityNoticeText}>
             Every provider is individually verified. Worker accounts remain inactive until all background
             checks and trade qualifications are formally approved by House Boy administration.
@@ -142,7 +143,7 @@ export default function WorkerEntryScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <View style={styles.modalIconBg}>
-              <Text style={styles.modalIcon}>🏗️</Text>
+              <Glyph style={styles.modalIcon}>🏗️</Glyph>
             </View>
 
             <Text style={styles.modalTitle}>Worker Onboarding In Progress</Text>

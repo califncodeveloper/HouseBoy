@@ -205,7 +205,7 @@ export default function PreferencesScreen() {
 
         {/* Informational Policy Notice */}
         <View style={styles.noticeCard}>
-          <Text style={styles.noticeTitle}>ℹ️ Device Notifications & Policy</Text>
+          <Text style={styles.noticeTitle}>Device Notifications & Policy</Text>
           <Text style={styles.noticeText}>
             Push notifications are delivered through your device&apos;s notification system and require
             system notification permission. Essential booking alerts cannot be disabled as they are

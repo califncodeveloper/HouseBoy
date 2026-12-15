@@ -5,6 +5,7 @@ import { typography } from '../theme/typography';
 import { HBLogo } from './HBLogo';
 import { LocationSelector } from './LocationSelector';
 import type { CustomerAddress } from '../types/customer.types';
+import { Glyph } from './Glyph';
 
 export interface CustomerHeaderProps {
   userName?: string | null;
@@ -45,7 +46,7 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
             accessibilityRole="button"
             accessibilityLabel={`Notifications (${unreadNotificationsCount} unread)`}
           >
-            <Text style={styles.iconText}>🔔</Text>
+            <Glyph style={styles.iconText}>🔔</Glyph>
             {unreadNotificationsCount > 0 && <View style={styles.notificationBadge} />}
           </TouchableOpacity>
 
@@ -59,7 +60,7 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
             accessibilityRole="button"
             accessibilityLabel="Profile shortcut"
           >
-            <Text style={styles.avatarText}>👤</Text>
+            <Glyph style={styles.avatarText}>👤</Glyph>
           </TouchableOpacity>
         </View>
       </View>
@@ -68,7 +69,7 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
       <View style={styles.greetingRow}>
         <Text style={styles.greetingPrefix}>Hello,</Text>
         <Text style={styles.greetingName} testID={`${testID}-greeting-name`}>
-          {' '}{displayName} 👋
+          {' '}{displayName}
         </Text>
       </View>
 

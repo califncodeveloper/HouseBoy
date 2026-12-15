@@ -18,3 +18,5 @@ onlyBuiltDependencies:
   - prisma
   - "@firebase/util"
   - protobufjs
+
+nodeLinker: hoisted

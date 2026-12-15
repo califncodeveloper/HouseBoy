@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, type ViewStyle } from 'react-native';
 import { colors } from '../theme/colors';
 import { typography } from '../theme/typography';
 import { HBButton } from './HBButton';
+import { Glyph } from './Glyph';
 
 export interface ErrorStateProps {
   title?: string;
@@ -22,7 +23,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
   return (
     <View style={[styles.container, style]} testID={testID} accessibilityRole="alert">
       <View style={styles.iconCircle}>
-        <Text style={styles.iconText}>⚠️</Text>
+        <Glyph style={styles.iconText}>⚠️</Glyph>
       </View>
       <Text style={styles.title} testID={`${testID}-title`}>{title}</Text>
       <Text style={styles.message} testID={`${testID}-message`}>{message}</Text>

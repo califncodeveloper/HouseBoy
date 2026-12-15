@@ -17,6 +17,7 @@ import {
   useMarkNotificationReadMutation,
   useMarkAllNotificationsReadMutation,
 } from '../hooks/useNotificationQueries';
+import { Glyph } from './Glyph';
 
 export interface NotificationCenterModalProps {
   visible: boolean;
@@ -150,7 +151,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
             </View>
           ) : notifications.length === 0 ? (
             <View style={styles.centerBox}>
-              <Text style={styles.emptyIcon}>🔔</Text>
+              <Glyph style={styles.emptyIcon}>🔔</Glyph>
               <Text style={styles.emptyText}>No notifications yet</Text>
               <Text style={styles.emptySubtext}>You will receive alerts here about your bookings.</Text>
             </View>

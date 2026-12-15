@@ -171,8 +171,8 @@ export default function WorkerOnboardingScreen() {
         setErrorMessage('Full name must be at least 2 characters.');
         return false;
       }
-      if (!/^[+]?[0-9]{10,15}$/.test(phone.trim())) {
-        setErrorMessage('Enter a valid 10 to 15 digit phone number.');
+      if (!/^(?:\+91)?[6-9][0-9]{9}$/.test(phone.trim())) {
+        setErrorMessage('Enter a valid 10-digit Indian mobile number.');
         return false;
       }
     } else if (step === 2) {

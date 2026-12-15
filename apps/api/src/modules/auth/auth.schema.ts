@@ -19,9 +19,7 @@ export const syncAuthSchema = z.object({
   phone: z
     .string()
     .trim()
-    .min(7, { message: 'Phone number must be at least 7 characters' })
-    .max(20, { message: 'Phone number must not exceed 20 characters' })
-    .regex(/^\+?[0-9\s-]{7,20}$/, { message: 'Invalid phone number format' })
+    .regex(/^(?:\+91)?[6-9][0-9]{9}$/, { message: 'Enter a valid 10-digit Indian mobile number' })
     .optional()
     .nullable(),
   avatarUrl: z

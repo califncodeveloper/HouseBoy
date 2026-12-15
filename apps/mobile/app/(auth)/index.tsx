@@ -7,6 +7,7 @@ import { HBButton } from '../../src/components/HBButton';
 import { colors } from '../../src/theme/colors';
 import { useAuth } from '../../src/hooks/useAuth';
 import { useAuthNavigation } from '../../src/hooks/useAuthNavigation';
+import { Glyph } from '../../src/components/Glyph';
 
 export default function WelcomeScreen() {
   const router = useRouter();
@@ -49,7 +50,7 @@ export default function WelcomeScreen() {
           <View style={styles.highlightsContainer}>
             <View style={styles.highlightItem}>
               <View style={[styles.highlightIconBg, { backgroundColor: colors.primary[50] }]}>
-                <Text style={styles.highlightIcon}>🛡️</Text>
+                <Glyph style={styles.highlightIcon}>🛡️</Glyph>
               </View>
               <View style={styles.highlightTextContainer}>
                 <Text style={styles.highlightTitle}>Vetted Professionals</Text>
@@ -59,7 +60,7 @@ export default function WelcomeScreen() {
 
             <View style={styles.highlightItem}>
               <View style={[styles.highlightIconBg, { backgroundColor: colors.secondary[50] }]}>
-                <Text style={styles.highlightIcon}>⚡</Text>
+                <Glyph style={styles.highlightIcon}>⚡</Glyph>
               </View>
               <View style={styles.highlightTextContainer}>
                 <Text style={styles.highlightTitle}>Seamless Booking</Text>
@@ -88,6 +89,7 @@ export default function WelcomeScreen() {
             style={styles.secondaryButton}
             testID="welcome-login-button"
           />
+
 
           <View style={styles.workerRow}>
             <Text style={styles.workerText}>Interested in offering services? </Text>

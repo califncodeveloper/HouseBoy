@@ -1,0 +1,38 @@
+# Render Blueprint: New > Blueprint, pick this repo. Secrets marked sync:false are entered in the dashboard.
+services:
+  - type: web
+    name: house-boy-api
+    runtime: docker
+    plan: starter            # pre-deploy commands need a paid plan; free tier also sleeps
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    preDeployCommand: sh -c "/app/node_modules/.bin/prisma db push --schema prisma/schema.prisma && /app/node_modules/.bin/prisma db execute --file prisma/sql/active-booking-constraint.sql --schema prisma/schema.prisma"
+    envVars:
+      - { key: NODE_ENV, value: production }
+      - { key: API_PREFIX, value: /api/v1 }
+      - { key: PAYMENT_MODE, value: razorpay }
+      - { key: DATABASE_URL, sync: false }
+      - { key: CORS_ORIGINS, sync: false }
+      - { key: FIREBASE_PROJECT_ID, sync: false }
+      - { key: FIREBASE_CLIENT_EMAIL, sync: false }
+      - { key: FIREBASE_PRIVATE_KEY, sync: false }
+      - { key: RAZORPAY_KEY_ID, sync: false }
+      - { key: RAZORPAY_KEY_SECRET, sync: false }
+      - { key: RAZORPAY_WEBHOOK_SECRET, sync: false }
+
+  # MySQL 8 as a private service (Render has no managed MySQL). Reachable only from your other Render services.
+  - type: pserv
+    name: house-boy-mysql
+    runtime: image
+    image:
+      url: docker.io/library/mysql:8.0
+    plan: starter
+    disk:
+      name: mysql-data
+      mountPath: /var/lib/mysql
+      sizeGB: 10
+    envVars:
+      - { key: MYSQL_DATABASE, value: house_boy }
+      - { key: MYSQL_USER, value: houseboy }
+      - { key: MYSQL_PASSWORD, generateValue: true }
+      - { key: MYSQL_ROOT_PASSWORD, generateValue: true }

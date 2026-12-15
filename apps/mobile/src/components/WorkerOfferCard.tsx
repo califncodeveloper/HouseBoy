@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import type { BookingSummaryDto } from '@house-boy/shared';
 import { colors } from '../theme/colors';
+import { Glyph } from './Glyph';
 
 interface WorkerOfferCardProps {
   offer: BookingSummaryDto;
@@ -85,7 +86,7 @@ export const WorkerOfferCard: React.FC<WorkerOfferCardProps> = ({
               isUrgent && styles.timerUrgentText,
             ]}
           >
-            ⏱ {countdownText}
+            {countdownText}
           </Text>
         </View>
       </View>
@@ -93,7 +94,7 @@ export const WorkerOfferCard: React.FC<WorkerOfferCardProps> = ({
       {/* Booking Details */}
       <View style={styles.infoSection}>
         <View style={styles.infoRow}>
-          <Text style={styles.infoIcon}>📅</Text>
+          <Glyph style={styles.infoIcon}>📅</Glyph>
           <Text style={styles.infoText}>
             {offer.scheduledDate} • {formatUtcTime(offer.scheduledStartTime)} –{' '}
             {formatUtcTime(offer.scheduledEndTime)} ({offer.estimatedDurationMinutes} mins)
@@ -101,7 +102,7 @@ export const WorkerOfferCard: React.FC<WorkerOfferCardProps> = ({
         </View>
 
         <View style={styles.infoRow}>
-          <Text style={styles.infoIcon}>📍</Text>
+          <Glyph style={styles.infoIcon}>📍</Glyph>
           <Text style={styles.infoText} numberOfLines={2}>
             {offer.addressSummary}
           </Text>

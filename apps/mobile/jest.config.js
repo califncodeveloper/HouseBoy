@@ -5,6 +5,10 @@ module.exports = {
   testMatch: ['<rootDir>/tests/**/*.test.ts', '<rootDir>/tests/**/*.test.tsx'],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
+    '\\.(png|jpe?g|webp|gif)$': '<rootDir>/tests/mocks/file.js',
+    '^expo-notifications$': '<rootDir>/tests/mocks/expo-notifications.ts',
+    '^@expo/vector-icons$': '<rootDir>/tests/mocks/vector-icons.ts',
+    '^expo-audio$': '<rootDir>/tests/mocks/expo-audio.ts',
     '^react-native$': '<rootDir>/tests/mocks/react-native.ts',
     '^@react-native-async-storage/async-storage$': '<rootDir>/tests/mocks/async-storage.ts',
   },

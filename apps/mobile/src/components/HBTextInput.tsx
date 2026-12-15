@@ -13,6 +13,7 @@ import {
   type TargetedEvent,
 } from 'react-native';
 import { colors } from '../theme/colors';
+import { Glyph } from './Glyph';
 
 export interface HBTextInputProps extends TextInputProps {
   label?: string;
@@ -128,7 +129,7 @@ export const HBTextInput = React.memo(
               testID={`${testID}-toggle-visibility`}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
-              <Text style={styles.eyeText}>{isPasswordVisible ? '🙈' : '👁️'}</Text>
+              <Glyph style={styles.eyeText}>{isPasswordVisible ? '🙈' : '👁️'}</Glyph>
             </TouchableOpacity>
           ) : null}
         </View>

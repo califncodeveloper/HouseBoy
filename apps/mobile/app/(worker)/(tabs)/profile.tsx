@@ -39,6 +39,7 @@ import {
 } from '../../../src/components';
 import { colors } from '../../../src/theme/colors';
 import { typography } from '../../../src/theme/typography';
+import { Glyph } from '../../../src/components/Glyph';
 
 const STATUS_BADGE_MAP: Record<
   WorkerOnboardingDisplayStatusValue,
@@ -452,7 +453,7 @@ export default function WorkerProfileManagementScreen() {
               }}
               testID="worker-switch-to-customer-mode"
             >
-              <Text style={styles.switchModeIcon}>🏠</Text>
+              <Glyph style={styles.switchModeIcon}>🏠</Glyph>
               <View style={{ flex: 1 }}>
                 <Text style={styles.switchModeTitle}>Switch to Customer Mode</Text>
                 <Text style={styles.switchModeSubtitle}>Book household services and manage customer orders</Text>

@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import type { BookingSummaryDto } from '@house-boy/shared';
 import { BookingStatusBadge } from './BookingStatusBadge';
+import { Glyph } from './Glyph';
 
 interface WorkerJobCardProps {
   job: BookingSummaryDto;
@@ -42,7 +43,7 @@ export const WorkerJobCard: React.FC<WorkerJobCardProps> = ({
 
       <View style={styles.detailsSection}>
         <View style={styles.detailRow}>
-          <Text style={styles.icon}>📅</Text>
+          <Glyph style={styles.icon}>📅</Glyph>
           <Text style={styles.detailText}>
             {job.scheduledDate} • {formatUtcTime(job.scheduledStartTime)} –{' '}
             {formatUtcTime(job.scheduledEndTime)}
@@ -50,7 +51,7 @@ export const WorkerJobCard: React.FC<WorkerJobCardProps> = ({
         </View>
 
         <View style={styles.detailRow}>
-          <Text style={styles.icon}>📍</Text>
+          <Glyph style={styles.icon}>📍</Glyph>
           <Text style={styles.detailText} numberOfLines={1}>
             {job.addressSummary}
           </Text>

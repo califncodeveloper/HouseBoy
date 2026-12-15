@@ -1,24 +1,57 @@
 import { Platform } from 'react-native';
+import * as Notifications from 'expo-notifications';
 import { registerDeviceToken, unregisterDevice } from './notification.service';
 import { DeviceType } from '@house-boy/shared';
 
 let currentFcmToken: string | null = null;
 
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+  }),
+});
+
 export async function requestNotificationPermissions(): Promise<boolean> {
-  // Graceful stub for Expo/web/emulators where native push is not configured
-  return true;
+  const current = await Notifications.getPermissionsAsync();
+  if (current.granted) return true;
+  return (await Notifications.requestPermissionsAsync()).granted;
+}
+
+/** Android channels must match the channelId the API sends (notifications.service.ts). */
+async function ensureAndroidChannels(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  await Notifications.setNotificationChannelAsync('hb_job_alarm', {
+    name: 'New job alarms',
+    importance: Notifications.AndroidImportance.MAX,
+    sound: 'job_alarm.wav',
+    vibrationPattern: [0, 800, 400, 800, 400, 800],
+    enableVibrate: true,
+    lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+  });
+  await Notifications.setNotificationChannelAsync('hb_booking_alerts', {
+    name: 'Booking updates',
+    importance: Notifications.AndroidImportance.HIGH,
+  });
 }
 
 export async function registerDeviceForPush(): Promise<string | null> {
   try {
+    // shortcut: FCM tokens on Android only. iOS yields an APNs token the API cannot send to;
+    // add a Firebase messaging native module before enabling iOS push.
+    if (Platform.OS !== 'android') {
+      return null;
+    }
+    await ensureAndroidChannels();
     const hasPermission = await requestNotificationPermissions();
     if (!hasPermission) {
       return null;
     }
 
-    const deviceType = Platform.OS === 'ios' ? DeviceType.IOS : Platform.OS === 'android' ? DeviceType.ANDROID : DeviceType.WEB;
-    // Simulated or configured FCM token for client registration
-    const token = currentFcmToken || `fcm_token_${Platform.OS}_${Date.now()}`;
+    const deviceType = DeviceType.ANDROID;
+    const token = (await Notifications.getDevicePushTokenAsync()).data as string;
     currentFcmToken = token;
 
     await registerDeviceToken({

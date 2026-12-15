@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { colors } from '../theme/colors';
 import { typography } from '../theme/typography';
+import { Glyph } from './Glyph';
 
 export interface ServiceSearchBarProps {
   value?: string;
@@ -62,7 +63,7 @@ export const ServiceSearchBar: React.FC<ServiceSearchBarProps> = ({
       ]}
       testID={testID}
     >
-      <Text style={styles.searchIcon}>🔍</Text>
+      <Glyph style={styles.searchIcon}>🔍</Glyph>
       <TextInput
         value={query}
         onChangeText={handleChangeText}

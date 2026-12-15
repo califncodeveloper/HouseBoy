@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet, type ViewStyle } from 'react-
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { typography } from '../theme/typography';
+import { Glyph } from './Glyph';
 
 export type WorkerTabKey = 'dashboard' | 'offers' | 'jobs' | 'availability' | 'profile';
 
@@ -62,9 +63,7 @@ export const WorkerBottomNavigation: React.FC<WorkerBottomNavigationProps> = ({
             testID={`${testID}-tab-${tab.key}`}
           >
             <View style={[styles.iconWrapper, isActive && styles.activeIconWrapper]}>
-              <Text style={[styles.iconText, isActive && styles.activeIconText]}>
-                {tab.icon}
-              </Text>
+              <Glyph size={22} style={[styles.iconText, isActive && styles.activeIconText]}>{tab.icon}</Glyph>
               {showBadge && (
                 <View style={styles.badge} testID={`${testID}-badge-${tab.key}`}>
                   <Text style={styles.badgeText}>

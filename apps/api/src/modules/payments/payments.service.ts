@@ -16,6 +16,7 @@ import {
 } from '../../common/errors/app-error.js';
 import { lockBookingRow } from '../../common/utils/locking.js';
 import { createNotification, sendPushNotification } from '../notifications/notifications.service.js';
+import { alertEligibleWorkersOfOpenJob } from '../bookings/bookings.service.js';
 import {
   findSchedulableWorkersForService,
 } from '../bookings/bookings.service.js';
@@ -411,6 +412,8 @@ export async function processDemoPayment(
     } catch (err) {
       console.warn('[PaymentsService] Error sending post-commit notification:', err);
     }
+    // Ring every eligible worker; the first to accept gets the job.
+    void alertEligibleWorkersOfOpenJob(notificationHolder.current.bookingId);
   }
 
   return response;

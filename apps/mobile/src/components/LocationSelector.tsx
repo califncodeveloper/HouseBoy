@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet, type ViewStyle } from 'react-
 import { colors } from '../theme/colors';
 import { typography } from '../theme/typography';
 import type { CustomerAddress } from '../types/customer.types';
+import { Glyph } from './Glyph';
 
 export interface LocationSelectorProps {
   selectedAddress?: CustomerAddress | null;
@@ -21,7 +22,7 @@ export const LocationSelector: React.FC<LocationSelectorProps> = ({
   const addressLabel = selectedAddress?.label || 'Home';
   const addressSummary = selectedAddress
     ? `${selectedAddress.addressLine1}${selectedAddress.city ? `, ${selectedAddress.city}` : ''}`
-    : 'Add address to check availability';
+    : 'Tell us where you need the service';
 
   return (
     <TouchableOpacity
@@ -30,16 +31,15 @@ export const LocationSelector: React.FC<LocationSelectorProps> = ({
       style={[styles.container, style]}
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={`Delivery location: ${hasAddress ? `${addressLabel}, ${addressSummary}` : 'No address set'}`}
+      accessibilityLabel={`Service location: ${hasAddress ? `${addressLabel}, ${addressSummary}` : 'No address set'}`}
     >
       <View style={styles.pinIconContainer}>
-        <Text style={styles.pinIcon}>📍</Text>
+        <Glyph style={styles.pinIcon}>📍</Glyph>
       </View>
       <View style={styles.textContainer}>
         <View style={styles.labelRow}>
-          <Text style={styles.prefixText}>Deliver to </Text>
           <Text style={styles.labelText} numberOfLines={1}>
-            {hasAddress ? addressLabel : 'Select Location'}
+            {hasAddress ? addressLabel : 'Add your address'}
           </Text>
           <Text style={styles.chevron}>▾</Text>
         </View>

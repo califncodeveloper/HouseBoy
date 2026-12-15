@@ -155,7 +155,7 @@ export const AddressForm: React.FC<AddressFormProps> = ({
                     isSelected && styles.presetChipTextSelected,
                   ]}
                 >
-                  {preset === 'Home' ? '🏠 Home' : preset === 'Work' ? '🏢 Work' : '📍 Other'}
+                  {preset === 'Home' ? 'Home' : preset === 'Work' ? 'Work' : 'Other'}
                 </Text>
               </TouchableOpacity>
             );

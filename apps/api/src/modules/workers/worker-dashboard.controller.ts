@@ -9,7 +9,11 @@ import {
   getWorkerJobsList,
   getWorkerJobHistory,
 } from './worker-dashboard.service.js';
-import { listWorkerOffers } from '../bookings/bookings.service.js';
+import {
+  claimOpenJob,
+  listOpenJobsForWorker,
+  listWorkerOffers,
+} from '../bookings/bookings.service.js';
 
 function getAuthenticatedUserId(req: AuthenticatedRequest): string {
   if (!req.dbUser?.id) {
@@ -116,6 +120,40 @@ export async function getWorkerOffersHandler(
     };
     const { items, pagination } = await listWorkerOffers(workerProfileId, query);
     sendPaginatedSuccess(res, 'Worker offers retrieved successfully', items, pagination, 200);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getOpenJobsHandler(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const workerProfileId = req.dbUser?.workerProfile?.id;
+    if (!workerProfileId) {
+      throw new UnauthorizedError('Worker profile not found', 'WORKER_PROFILE_NOT_FOUND');
+    }
+    const items = await listOpenJobsForWorker(workerProfileId);
+    sendSuccess(res, 'Open jobs retrieved successfully', items, 200);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function claimOpenJobHandler(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const workerProfileId = req.dbUser?.workerProfile?.id;
+    if (!workerProfileId) {
+      throw new UnauthorizedError('Worker profile not found', 'WORKER_PROFILE_NOT_FOUND');
+    }
+    const booking = await claimOpenJob(String(req.params.id), workerProfileId, getAuthenticatedUserId(req));
+    sendSuccess(res, 'Job accepted successfully', booking, 200);
   } catch (error) {
     next(error);
   }

@@ -19,6 +19,7 @@ import { sendPasswordReset } from '../../../src/services/auth.service';
 import { colors } from '../../../src/theme/colors';
 import { UserRole } from '../../../src/types/auth.types';
 import { typography } from '../../../src/theme/typography';
+import { Glyph } from '../../../src/components/Glyph';
 
 export default function CustomerProfileScreen() {
   const router = useRouter();
@@ -179,7 +180,7 @@ export default function CustomerProfileScreen() {
               />
             ) : (
               <View style={styles.avatarContainer}>
-                <Text style={styles.avatarText}>👤</Text>
+                <Glyph style={styles.avatarText}>👤</Glyph>
               </View>
             )}
           </View>
@@ -203,7 +204,7 @@ export default function CustomerProfileScreen() {
             onPress={() => router.push('/(customer)/edit-profile' as never)}
             testID="edit-profile-action"
           >
-            <Text style={styles.editProfileButtonText}>✎ Edit Profile</Text>
+            <Text style={styles.editProfileButtonText}>Edit Profile</Text>
           </TouchableOpacity>
         </View>
 
@@ -227,7 +228,7 @@ export default function CustomerProfileScreen() {
             testID="profile-addresses-shortcut"
           >
             <View style={styles.menuItemLeft}>
-              <Text style={styles.menuIcon}>📍</Text>
+              <Glyph style={styles.menuIcon}>📍</Glyph>
               <View>
                 <Text style={styles.menuLabel}>Saved Addresses</Text>
                 <Text style={styles.menuSubtext}>Manage home, work and service locations</Text>
@@ -249,7 +250,7 @@ export default function CustomerProfileScreen() {
               testID="profile-switch-to-worker-mode"
             >
               <View style={styles.menuItemLeft}>
-                <Text style={styles.menuIcon}>🔄</Text>
+                <Glyph style={styles.menuIcon}>🔄</Glyph>
                 <View>
                   <Text style={[styles.menuLabel, { color: colors.primary.DEFAULT, fontWeight: '700' }]}>
                     Switch to Worker Mode
@@ -273,7 +274,7 @@ export default function CustomerProfileScreen() {
               testID="profile-worker-onboarding-shortcut"
             >
               <View style={styles.menuItemLeft}>
-                <Text style={styles.menuIcon}>🛠️</Text>
+                <Glyph style={styles.menuIcon}>🛠️</Glyph>
                 <View>
                   <Text style={styles.menuLabel}>
                     {workerProfile ? 'Worker Profile & Verification' : 'Become a Service Worker'}
@@ -297,7 +298,7 @@ export default function CustomerProfileScreen() {
             testID="profile-preferences-shortcut"
           >
             <View style={styles.menuItemLeft}>
-              <Text style={styles.menuIcon}>⚙️</Text>
+              <Glyph style={styles.menuIcon}>⚙️</Glyph>
               <View>
                 <Text style={styles.menuLabel}>Account Preferences</Text>
                 <Text style={styles.menuSubtext}>
@@ -317,7 +318,7 @@ export default function CustomerProfileScreen() {
             testID="profile-notifications-shortcut"
           >
             <View style={styles.menuItemLeft}>
-              <Text style={styles.menuIcon}>🔔</Text>
+              <Glyph style={styles.menuIcon}>🔔</Glyph>
               <View>
                 <Text style={styles.menuLabel}>Notification Centre</Text>
                 <Text style={styles.menuSubtext}>View past booking alerts and messages</Text>
@@ -339,7 +340,7 @@ export default function CustomerProfileScreen() {
             testID="profile-password-reset-action"
           >
             <View style={styles.menuItemLeft}>
-              <Text style={styles.menuIcon}>🔒</Text>
+              <Glyph style={styles.menuIcon}>🔒</Glyph>
               <View>
                 <Text style={styles.menuLabel}>Reset Password</Text>
                 <Text style={styles.menuSubtext}>Receive a secure reset link via email</Text>
@@ -357,7 +358,7 @@ export default function CustomerProfileScreen() {
             testID="profile-delete-account-shortcut"
           >
             <View style={styles.menuItemLeft}>
-              <Text style={styles.menuIcon}>⚠️</Text>
+              <Glyph style={styles.menuIcon}>⚠️</Glyph>
               <View>
                 <Text style={[styles.menuLabel, { color: colors.status.error }]}>
                   Delete Account
