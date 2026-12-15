@@ -54,3 +54,6 @@ Thumbs.db
 .vscode/*
 !.vscode/settings.json
 !.vscode/extensions.json
+
+# Schema support SQL that must ship (constraint for job claiming)
+!apps/api/prisma/sql/*.sql
