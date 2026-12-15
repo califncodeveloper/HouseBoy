@@ -114,7 +114,7 @@ export const BookingSummary: React.FC<BookingSummaryProps> = ({
                     simulatedOutcome === 'pending' && styles.outcomeChipTextSelected,
                   ]}
                 >
-                  ⏱ Pending
+                  Pending
                 </Text>
               </TouchableOpacity>
             </View>

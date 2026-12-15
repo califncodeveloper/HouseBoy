@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, type ViewStyle } from 'react-
 import { colors } from '../theme/colors';
 import { typography } from '../theme/typography';
 import { HBButton } from './HBButton';
+import { Glyph } from './Glyph';
 
 export type AvailabilityStateKind =
   | 'loading'
@@ -55,7 +56,7 @@ export const BookingAvailabilityState: React.FC<BookingAvailabilityStateProps> =
       testID={testID}
     >
       <View style={styles.headerRow}>
-        <Text style={styles.icon}>{palette.icon}</Text>
+        <Glyph style={styles.icon}>{palette.icon}</Glyph>
         <Text style={[styles.title, { color: palette.title }]} testID={`${testID}-title`}>
           {title}
         </Text>

@@ -47,7 +47,7 @@ export const BookingServiceSummary: React.FC<BookingServiceSummaryProps> = ({
 
       <View style={styles.metaRow}>
         <Text style={styles.metaText} testID={`${testID}-duration`}>
-          ⏱️ Est. {service.estimatedDurationMinutes} mins
+          Est. {service.estimatedDurationMinutes} mins
         </Text>
         {typeof bufferMinutes === 'number' ? (
           <Text style={styles.metaText} testID={`${testID}-buffer`}>
@@ -69,7 +69,7 @@ export const BookingServiceSummary: React.FC<BookingServiceSummaryProps> = ({
       ) : (
         <View style={styles.pendingBadge} testID={`${testID}-pricing-pending`}>
           <Text style={styles.pendingText}>
-            ⏳ Pricing pending approval — you can still check availability and review scheduling.
+            Pricing pending approval — you can still check availability and review scheduling.
           </Text>
         </View>
       )}

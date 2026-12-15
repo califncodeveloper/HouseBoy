@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../../../src/theme/colors';
 import { typography } from '../../../src/theme/typography';
 import { HBButton } from '../../../src/components';
+import { Glyph } from '../../../src/components/Glyph';
 
 export default function CustomerHelpScreen() {
   const handleContactSupport = () => {
@@ -23,7 +24,7 @@ export default function CustomerHelpScreen() {
 
       <ScrollView contentContainerStyle={styles.container} testID="customer-help-screen">
         <View style={styles.card}>
-          <Text style={styles.cardIcon}>💬</Text>
+          <Glyph style={styles.cardIcon}>💬</Glyph>
           <Text style={styles.cardTitle}>Need Assistance?</Text>
           <Text style={styles.cardDesc}>
             Our customer care team is dedicated to providing high-quality support for all your home service needs.

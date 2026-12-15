@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { colors } from '../theme/colors';
+import { Glyph } from './Glyph';
 
 interface DashboardSummaryCardProps {
   title: string;
@@ -31,7 +32,7 @@ export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
     >
       <View style={styles.topRow}>
         <View style={[styles.iconContainer, { backgroundColor: `${accentColor}18` }]}>
-          <Text style={styles.icon}>{icon}</Text>
+          <Glyph style={styles.icon}>{icon}</Glyph>
         </View>
         <Text style={[styles.count, { color: count > 0 ? accentColor : '#64748B' }]}>
           {count}

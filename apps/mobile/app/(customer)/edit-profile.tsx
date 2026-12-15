@@ -20,6 +20,7 @@ import { HBButton, HBTextInput, LoadingSkeleton } from '../../src/components';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { updateCustomerProfileSchema } from '@house-boy/shared';
+import { Glyph } from '../../src/components/Glyph';
 
 // Sample base64 1x1 png for photo change option or test
 const SAMPLE_AVATAR_BASE64 =
@@ -172,7 +173,7 @@ export default function EditProfileScreen() {
               <Image source={{ uri: profile.avatarUrl }} style={styles.avatarImage} />
             ) : (
               <View style={styles.avatarPlaceholder}>
-                <Text style={styles.avatarText}>👤</Text>
+                <Glyph style={styles.avatarText}>👤</Glyph>
               </View>
             )}
             {uploadingPhoto && (

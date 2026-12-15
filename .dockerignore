@@ -1,0 +1,11 @@
+**/node_modules
+**/.env
+**/.env.*
+!**/.env.example
+**/*.json.key
+house-boy-*-firebase-adminsdk-*.json
+apps/mobile
+apps/admin
+assets
+*.apk
+.git

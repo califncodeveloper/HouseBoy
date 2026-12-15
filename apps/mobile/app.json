@@ -12,11 +12,16 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#1746A2"
+        "foregroundImage": "./assets/images/adaptive-icon-foreground.png",
+        "backgroundColor": "#FFFFFF"
       },
       "package": "com.houseboy.app",
       "googleServicesFile": "./google-services.json",
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "VIBRATE",
+        "POST_NOTIFICATIONS"
+      ]
     },
     "web": {
       "bundler": "metro"
@@ -26,12 +31,25 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F8F9FA"
+          "backgroundColor": "#F8F9FA",
+          "image": "./assets/images/splash-logo.png",
+          "imageWidth": 200
+        }
+      ],
+      "expo-audio",
+      [
+        "expo-notifications",
+        {
+          "sounds": [
+            "./assets/sounds/job_alarm.wav"
+          ],
+          "defaultChannel": "hb_booking_alerts"
         }
       ]
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "icon": "./assets/images/app-icon.png"
   }
 }

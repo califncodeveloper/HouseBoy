@@ -145,6 +145,20 @@ export async function updateWorkerBookingStatus(
   return res.data.data as BookingDetailDto;
 }
 
+/** Confirmed, unassigned bookings this worker may claim. Polled while the alarm is armed. */
+export async function fetchOpenJobs(): Promise<BookingSummaryDto[]> {
+  const res = await apiClient.get<ApiEnvelope<BookingSummaryDto[]>>('/workers/open-jobs');
+  return Array.isArray(res.data?.data) ? res.data.data : [];
+}
+
+/** First worker to call this wins; others get a JOB_ALREADY_TAKEN error. */
+export async function claimOpenJob(bookingId: string): Promise<BookingDetailDto> {
+  const res = await apiClient.post<ApiEnvelope<BookingDetailDto>>(
+    `/workers/open-jobs/${encodeURIComponent(bookingId)}/claim`
+  );
+  return res.data.data as BookingDetailDto;
+}
+
 export async function acceptWorkerOffer(bookingId: string): Promise<BookingDetailDto> {
   const res = await apiClient.post<ApiEnvelope<BookingDetailDto>>(
     `/bookings/${encodeURIComponent(bookingId)}/worker-accept`

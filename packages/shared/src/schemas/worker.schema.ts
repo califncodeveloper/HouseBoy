@@ -6,7 +6,7 @@ import {
   WORKER_VERIFICATION_STATUSES,
 } from '../constants';
 
-const phoneRegex = /^[+]?[0-9]{10,15}$/;
+const phoneRegex = /^(?:\+91)?[6-9][0-9]{9}$/;
 
 export const createWorkerProfileSchema = z.object({
   fullName: z
@@ -17,7 +17,7 @@ export const createWorkerProfileSchema = z.object({
   phone: z
     .string()
     .trim()
-    .regex(phoneRegex, 'Phone number must be 10 to 15 digits (optional + prefix)'),
+    .regex(phoneRegex, 'Enter a valid 10-digit Indian mobile number'),
   avatarUrl: z
     .string()
     .trim()
@@ -53,7 +53,7 @@ export const updateWorkerProfileSchema = z
     phone: z
       .string()
       .trim()
-      .regex(phoneRegex, 'Phone number must be 10 to 15 digits (optional + prefix)')
+      .regex(phoneRegex, 'Enter a valid 10-digit Indian mobile number')
       .optional(),
     avatarUrl: z
       .string()

@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, Image, StyleSheet, type ViewStyle } from 
 import { colors } from '../theme/colors';
 import { typography } from '../theme/typography';
 import type { ServiceCategory } from '../types/customer.types';
+import { categoryImages } from '../constants/serviceImages';
 
 export interface ServiceCategoryCardProps {
   category: ServiceCategory;
@@ -27,15 +28,11 @@ export const ServiceCategoryCard: React.FC<ServiceCategoryCardProps> = ({
       accessibilityLabel={`Service category: ${category.name}`}
     >
       <View style={styles.iconContainer}>
-        {category.iconUrl ? (
-          <Image
-            source={{ uri: category.iconUrl }}
-            style={styles.iconImage}
-            resizeMode="contain"
-          />
-        ) : (
-          <Text style={styles.iconFallback}>🧹</Text>
-        )}
+        {categoryImages[category.slug] ? (
+          <Image source={categoryImages[category.slug]} style={styles.iconImage} resizeMode="cover" />
+        ) : category.iconUrl ? (
+          <Image source={{ uri: category.iconUrl }} style={styles.iconImage} resizeMode="contain" />
+        ) : null}
       </View>
       <Text style={styles.name} numberOfLines={2} testID={`${testID}-name`}>
         {category.name}
@@ -49,7 +46,7 @@ export const ServiceCategoryCard: React.FC<ServiceCategoryCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    width: 102,
+    width: 124,
     alignItems: 'center',
     paddingVertical: 14,
     paddingHorizontal: 8,
@@ -65,22 +62,16 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   iconContainer: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: colors.primary[50],
-    borderWidth: 1,
-    borderColor: colors.primary[100],
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 8,
+    width: 100,
+    height: 100,
+    borderRadius: 14,
+    backgroundColor: colors.charcoal[100],
+    overflow: 'hidden',
+    marginBottom: 10,
   },
   iconImage: {
-    width: 28,
-    height: 28,
-  },
-  iconFallback: {
-    fontSize: 22,
+    width: '100%',
+    height: '100%',
   },
   name: {
     fontFamily: typography.fonts.heading,

@@ -1,8 +1,9 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, type ViewStyle } from 'react-native';
+import { View, Text, TouchableOpacity, Image, StyleSheet, type ViewStyle } from 'react-native';
 import { colors } from '../theme/colors';
 import { typography } from '../theme/typography';
 import type { ServiceItem } from '../types/customer.types';
+import { getServiceImage } from '../constants/serviceImages';
 
 export interface PopularServiceCardProps {
   service: ServiceItem;
@@ -17,6 +18,7 @@ export const PopularServiceCard: React.FC<PopularServiceCardProps> = ({
   style,
   testID = 'popular-service-card',
 }) => {
+  const image = getServiceImage(service.slug, service.categorySlug);
   const hasPrice = service.basePrice !== null && service.basePrice !== undefined;
   const formattedPrice = !hasPrice
     ? 'Rate pending'
@@ -40,7 +42,9 @@ export const PopularServiceCard: React.FC<PopularServiceCardProps> = ({
       accessibilityRole="button"
       accessibilityLabel={`Service: ${service.name}, starting from ${formattedPrice}`}
     >
-      <View style={styles.content}>
+      <View style={styles.row}>
+        {image ? <Image source={image} style={styles.thumb} resizeMode="cover" /> : null}
+        <View style={styles.content}>
         <View style={styles.topInfo}>
           {service.categoryName ? (
             <View style={styles.categoryBadge}>
@@ -59,7 +63,7 @@ export const PopularServiceCard: React.FC<PopularServiceCardProps> = ({
 
         <View style={styles.footerRow}>
           <View style={styles.durationBadge}>
-            <Text style={styles.durationText}>⏱️ {service.estimatedDurationMinutes} mins</Text>
+            <Text style={styles.durationText}>{service.estimatedDurationMinutes} mins</Text>
           </View>
           <View style={styles.priceContainer}>
             <Text style={styles.priceText} testID={`${testID}-price`}>
@@ -67,6 +71,7 @@ export const PopularServiceCard: React.FC<PopularServiceCardProps> = ({
             </Text>
             {pricingUnit ? <Text style={styles.pricingUnit}>{pricingUnit}</Text> : null}
           </View>
+        </View>
         </View>
       </View>
     </TouchableOpacity>
@@ -86,6 +91,17 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 5,
     elevation: 2,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  thumb: {
+    width: 88,
+    height: 88,
+    borderRadius: 12,
+    backgroundColor: colors.charcoal[100],
+    marginRight: 14,
   },
   content: {
     flex: 1,

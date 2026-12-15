@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, type ViewStyle } from 'react-
 import { colors } from '../theme/colors';
 import { typography } from '../theme/typography';
 import type { CustomerAddress } from '../types/customer.types';
+import { Glyph } from './Glyph';
 
 export interface AddressCardProps {
   address: CustomerAddress;
@@ -61,7 +62,7 @@ export const AddressCard: React.FC<AddressCardProps> = ({
       {/* Header Row: Label, Icon, and Default Badge */}
       <View style={styles.headerRow}>
         <View style={styles.labelGroup}>
-          <Text style={styles.labelIcon}>{getLabelIcon(address.label)}</Text>
+          <Glyph style={styles.labelIcon}>{getLabelIcon(address.label)}</Glyph>
           <Text style={styles.label}>{address.label}</Text>
           {address.isDefault ? (
             <View style={styles.defaultBadge} testID={`${testID}-default-badge`}>

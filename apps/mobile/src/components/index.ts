@@ -39,6 +39,7 @@ export * from './BookingSummary';
 
 // Booking Lifecycle Management (Stage 8.5.3)
 export * from './BookingStatusBadge';
+export * from './BookingTimeline';
 export * from './BookingHistorySection';
 
 // Worker Dashboard & Job Management (Stage 8.6.3)

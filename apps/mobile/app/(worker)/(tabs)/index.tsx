@@ -28,6 +28,7 @@ import {
   WorkerJobCard,
 } from '../../../src/components';
 import { colors } from '../../../src/theme/colors';
+import { Glyph } from '../../../src/components/Glyph';
 
 export default function WorkerHomeScreen() {
   const router = useRouter();
@@ -129,7 +130,7 @@ export default function WorkerHomeScreen() {
                 {isWorkerApproved
                   ? '✓ Verified Partner'
                   : isWorkerPending
-                    ? '⏳ Verification Pending'
+                    ? 'Verification Pending'
                     : 'Partner'}
               </Text>
             </View>
@@ -145,7 +146,7 @@ export default function WorkerHomeScreen() {
               accessibilityRole="button"
               accessibilityLabel={`Notifications (${unreadNotifications.length} unread)`}
             >
-              <Text style={styles.notifIcon}>🔔</Text>
+              <Glyph style={styles.notifIcon}>🔔</Glyph>
               {unreadNotifications.length > 0 && (
                 <View style={styles.notifBadge}>
                   <Text style={styles.notifBadgeText}>{unreadNotifications.length}</Text>

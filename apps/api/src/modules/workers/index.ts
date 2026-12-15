@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { bookingIdParamsSchema } from '@house-boy/shared';
 import { requireActiveUser, requireApprovedWorker, requireAuth } from '../../common/middleware/auth.middleware.js';
 import { validateRequest } from '../../common/middleware/validate.middleware.js';
 import {
@@ -36,6 +37,8 @@ import {
   getWorkerJobsHandler,
   getWorkerJobHistoryHandler,
   getWorkerOffersHandler,
+  getOpenJobsHandler,
+  claimOpenJobHandler,
 } from './worker-dashboard.controller.js';
 import { adminWorkersRouter } from './admin-workers.routes.js';
 
@@ -48,6 +51,13 @@ workersRouter.get('/dashboard', getWorkerDashboardSummaryHandler);
 workersRouter.get('/dashboard/today', requireApprovedWorker, getWorkerTodayScheduleHandler);
 workersRouter.get('/dashboard/upcoming', requireApprovedWorker, getWorkerUpcomingJobsHandler);
 workersRouter.get('/offers', requireApprovedWorker, getWorkerOffersHandler);
+workersRouter.get('/open-jobs', requireApprovedWorker, getOpenJobsHandler);
+workersRouter.post(
+  '/open-jobs/:id/claim',
+  requireApprovedWorker,
+  validateRequest({ params: bookingIdParamsSchema }),
+  claimOpenJobHandler
+);
 workersRouter.get('/jobs', requireApprovedWorker, getWorkerJobsHandler);
 workersRouter.get('/jobs/history', requireApprovedWorker, getWorkerJobHistoryHandler);
 

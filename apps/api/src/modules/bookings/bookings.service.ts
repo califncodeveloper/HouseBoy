@@ -48,7 +48,11 @@ import {
   lockQualifiedWorkersForService,
   lockWorkerProfileRow,
 } from '../../common/utils/locking.js';
-import { createNotification, sendPushNotification } from '../notifications/notifications.service.js';
+import {
+  createNotification,
+  notifyUser,
+  sendPushNotification,
+} from '../notifications/notifications.service.js';
 
 import {
   assertValidBookingTransition,
@@ -2243,7 +2247,7 @@ export async function updateBookingStatusByAdmin(
   adminUserId: string,
   input: UpdateBookingStatusInput
 ): Promise<BookingDetailDto> {
-  return prisma.$transaction(async (tx) => {
+  const detail = await prisma.$transaction(async (tx) => {
     await lockBookingRow(tx, bookingId);
 
 
@@ -2330,6 +2334,9 @@ export async function updateBookingStatusByAdmin(
 
     return mapBookingToDetail(updated);
   });
+
+  if (input.status === BookingStatus.confirmed) void alertEligibleWorkersOfOpenJob(bookingId);
+  return detail;
 }
 
 async function hasWorkerBufferConflict(
@@ -3203,4 +3210,280 @@ export async function rejectWorkerOffer(
   }
 
   return result.detail;
+}
+
+
+/* ------------------------------------------------------------------ */
+/* Open jobs: broadcast dispatch. Every eligible worker sees a confirmed */
+/* booking at once and the first to claim it wins. The race is settled   */
+/* by the booking row lock plus the one-active-assignment DB constraint. */
+/* ------------------------------------------------------------------ */
+
+const MAX_ALARM_RECIPIENTS = 50;
+
+type WorkerForDispatch = {
+  verificationStatus: WorkerVerificationStatus;
+  isVerified: boolean;
+  isAvailable: boolean;
+  user: { status: UserStatus; deletedAt: Date | null };
+};
+
+function isWorkerDispatchEligible(w: WorkerForDispatch | null): boolean {
+  return Boolean(
+    w &&
+      w.verificationStatus === WorkerVerificationStatus.approved &&
+      w.isVerified &&
+      w.isAvailable &&
+      w.user.status === UserStatus.active &&
+      !w.user.deletedAt
+  );
+}
+
+/** Confirmed, still-unassigned, future bookings this worker is qualified and free to take. */
+export async function listOpenJobsForWorker(workerProfileId: string): Promise<BookingSummaryDto[]> {
+  const worker = await prisma.workerProfile.findUnique({
+    where: { id: workerProfileId },
+    include: {
+      user: { select: { status: true, deletedAt: true } },
+      workerServices: { where: { isActive: true }, select: { serviceId: true } },
+    },
+  });
+  if (!worker || !isWorkerDispatchEligible(worker) || worker.workerServices.length === 0) {
+    return [];
+  }
+
+  const now = new Date();
+  const rows = await prisma.booking.findMany({
+    where: {
+      status: BookingStatus.confirmed,
+      scheduledStartTime: { gt: now },
+      serviceId: { in: worker.workerServices.map((ws) => ws.serviceId) },
+      assignments: {
+        none: { status: { in: [AssignmentStatus.offered, AssignmentStatus.accepted] } },
+      },
+    },
+    orderBy: { scheduledStartTime: 'asc' },
+    take: 20,
+    select: { ...bookingSummarySelect, service: { select: { slug: true, id: true, name: true } } },
+  });
+
+  const open: BookingSummaryDto[] = [];
+  for (const row of rows) {
+    const conflict = await hasWorkerBufferConflict(
+      prisma as unknown as Prisma.TransactionClient,
+      workerProfileId,
+      row.id,
+      row.scheduledStartTime,
+      row.scheduledEndTime,
+      getServiceBufferMinutes(row.service?.slug ?? ''),
+      now
+    );
+    if (!conflict) open.push(mapBookingToSummary(row as unknown as BookingWithSummaryRelations));
+  }
+  return open;
+}
+
+/** Worker taps Accept on the alarm screen. Throws JOB_ALREADY_TAKEN if someone else was first. */
+export async function claimOpenJob(
+  bookingId: string,
+  workerProfileId: string,
+  workerUserId: string
+): Promise<BookingDetailDto> {
+  const taken = () =>
+    new ConflictError('This job has already been taken by another professional', 'JOB_ALREADY_TAKEN');
+
+  const result = await prisma
+    .$transaction(async (tx) => {
+      await lockBookingAndWorker(tx, bookingId, workerProfileId);
+
+      const booking = await tx.booking.findUnique({
+        where: { id: bookingId },
+        include: {
+          service: { select: { id: true, name: true, slug: true } },
+          customerProfile: { select: { userId: true } },
+          assignments: {
+            where: { status: { in: [AssignmentStatus.offered, AssignmentStatus.accepted] } },
+            take: 1,
+          },
+        },
+      });
+      if (!booking) throw new NotFoundError('Booking not found', 'BOOKING_NOT_FOUND');
+      if (booking.assignments.length > 0) throw taken();
+      if (booking.status === BookingStatus.cancelled) {
+        throw new ConflictError('This booking was cancelled', 'JOB_NO_LONGER_AVAILABLE');
+      }
+      const now = new Date();
+      if (booking.status !== BookingStatus.confirmed || booking.scheduledStartTime <= now) {
+        throw new ConflictError('This job is no longer available', 'JOB_NO_LONGER_AVAILABLE');
+      }
+
+      const worker = await tx.workerProfile.findUnique({
+        where: { id: workerProfileId },
+        include: {
+          user: { select: { status: true, deletedAt: true } },
+          workerServices: { where: { serviceId: booking.serviceId, isActive: true } },
+        },
+      });
+      if (!isWorkerDispatchEligible(worker)) {
+        throw new ForbiddenError(
+          'Worker account is not approved or available to accept bookings',
+          'WORKER_NOT_ELIGIBLE'
+        );
+      }
+      if (!worker || worker.workerServices.length === 0) {
+        throw new ForbiddenError(
+          'Worker does not hold the required service skill for this booking',
+          'WORKER_SERVICE_MISMATCH'
+        );
+      }
+      if (
+        await hasWorkerBufferConflict(
+          tx,
+          workerProfileId,
+          bookingId,
+          booking.scheduledStartTime,
+          booking.scheduledEndTime,
+          getServiceBufferMinutes(booking.service.slug),
+          now
+        )
+      ) {
+        throw new ConflictError(
+          'You already have a conflicting booking in this time slot',
+          'WORKER_SCHEDULE_CONFLICT'
+        );
+      }
+
+      await tx.bookingAssignment.create({
+        data: {
+          bookingId,
+          workerProfileId,
+          status: AssignmentStatus.accepted,
+          respondedAt: now,
+          expiresAt: now,
+        },
+      });
+      await tx.booking.update({ where: { id: bookingId }, data: { status: BookingStatus.accepted } });
+      await tx.bookingStatusHistory.createMany({
+        data: [
+          {
+            bookingId,
+            fromStatus: BookingStatus.confirmed,
+            toStatus: BookingStatus.assigned,
+            changedByUserId: workerUserId,
+            reason: 'Claimed by worker from open jobs',
+          },
+          {
+            bookingId,
+            fromStatus: BookingStatus.assigned,
+            toStatus: BookingStatus.accepted,
+            changedByUserId: workerUserId,
+            reason: 'Accepted by worker',
+          },
+        ],
+      });
+      await createNotification(
+        {
+          userId: booking.customerProfile.userId,
+          title: 'Professional Assigned',
+          message: `A professional has accepted your booking ${booking.bookingReference}.`,
+          type: 'worker_assigned',
+          metadata: { bookingId, bookingReference: booking.bookingReference },
+        },
+        tx
+      );
+
+      const updated = await tx.booking.findUniqueOrThrow({
+        where: { id: bookingId },
+        select: {
+          ...bookingSummarySelect,
+          statusHistories: {
+            orderBy: { createdAt: 'asc' },
+            select: {
+              id: true,
+              fromStatus: true,
+              toStatus: true,
+              changedByUserId: true,
+              reason: true,
+              createdAt: true,
+            },
+          },
+        },
+      });
+      return {
+        customerUserId: booking.customerProfile.userId,
+        detail: mapBookingToDetail(updated, { hideCustomerEmail: true }),
+      };
+    })
+    .catch((err: unknown) => {
+      // Belt and braces: the unique active-assignment index rejects a second winner.
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') throw taken();
+      throw err;
+    });
+
+  void sendPushNotification(result.customerUserId, {
+    title: 'Worker Accepted Booking',
+    body: `The assigned professional has accepted your booking ${result.detail.bookingReference}.`,
+    data: { bookingId, bookingReference: result.detail.bookingReference },
+  });
+  return result.detail;
+}
+
+/** Ring every eligible, free worker for a newly confirmed booking. Never throws. */
+export async function alertEligibleWorkersOfOpenJob(bookingId: string): Promise<number> {
+  try {
+    const booking = await prisma.booking.findUnique({
+      where: { id: bookingId },
+      select: {
+        id: true,
+        status: true,
+        serviceId: true,
+        bookingReference: true,
+        scheduledStartTime: true,
+        scheduledEndTime: true,
+        service: { select: { name: true, slug: true } },
+      },
+    });
+    if (!booking || booking.status !== BookingStatus.confirmed) return 0;
+
+    const workers = await prisma.workerProfile.findMany({
+      where: {
+        verificationStatus: WorkerVerificationStatus.approved,
+        isVerified: true,
+        isAvailable: true,
+        user: { status: UserStatus.active, deletedAt: null },
+        workerServices: { some: { serviceId: booking.serviceId, isActive: true } },
+      },
+      select: { id: true, userId: true },
+      take: MAX_ALARM_RECIPIENTS,
+    });
+
+    const now = new Date();
+    let alerted = 0;
+    for (const w of workers) {
+      const conflict = await hasWorkerBufferConflict(
+        prisma as unknown as Prisma.TransactionClient,
+        w.id,
+        booking.id,
+        booking.scheduledStartTime,
+        booking.scheduledEndTime,
+        getServiceBufferMinutes(booking.service.slug),
+        now
+      );
+      if (conflict) continue;
+      await notifyUser({
+        userId: w.userId,
+        title: 'New job request',
+        message: `${booking.service.name} - tap to accept before another professional does.`,
+        type: 'new_job_alarm',
+        metadata: { bookingId: booking.id, bookingReference: booking.bookingReference },
+        idempotencyKey: `new_job_alarm:${booking.id}`,
+        pushPayload: { alarm: true },
+      });
+      alerted++;
+    }
+    return alerted;
+  } catch (err) {
+    logger.warn({ err, bookingId }, 'Failed to alert workers of open job');
+    return 0;
+  }
 }

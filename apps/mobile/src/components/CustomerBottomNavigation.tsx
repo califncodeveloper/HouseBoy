@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet, type ViewStyle } from 'react-
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { typography } from '../theme/typography';
+import { Glyph } from './Glyph';
 
 export type CustomerTabKey = 'index' | 'bookings' | 'help' | 'profile';
 
@@ -56,9 +57,7 @@ export const CustomerBottomNavigation: React.FC<CustomerBottomNavigationProps> =
             testID={`${testID}-tab-${tab.key}`}
           >
             <View style={[styles.iconWrapper, isActive && styles.activeIconWrapper]}>
-              <Text style={[styles.iconText, isActive && styles.activeIconText]}>
-                {tab.icon}
-              </Text>
+              <Glyph size={22} style={[styles.iconText, isActive && styles.activeIconText]}>{tab.icon}</Glyph>
             </View>
             <Text style={[styles.tabLabel, isActive && styles.activeTabLabel]}>
               {tab.label}

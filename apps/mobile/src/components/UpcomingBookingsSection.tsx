@@ -7,6 +7,7 @@ import { LoadingSkeleton } from './LoadingSkeleton';
 import { EmptyState } from './EmptyState';
 import { useUpcomingBookingsQuery } from '../hooks/useCustomerQueries';
 import type { BookingSummary } from '../types/customer.types';
+import { Glyph } from './Glyph';
 
 export interface UpcomingBookingsSectionProps {
   onViewAllBookings: () => void;
@@ -61,7 +62,7 @@ export const UpcomingBookingsSection: React.FC<UpcomingBookingsSectionProps> = (
               accessibilityLabel={`Booking ${booking.bookingReference} for ${booking.serviceName}`}
             >
               <View style={styles.bookingIcon}>
-                <Text style={styles.bookingIconText}>📋</Text>
+                <Glyph style={styles.bookingIconText}>📋</Glyph>
               </View>
               <View style={styles.bookingDetails}>
                 <Text style={styles.bookingTitle} numberOfLines={1}>

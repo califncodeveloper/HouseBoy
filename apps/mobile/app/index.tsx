@@ -7,6 +7,7 @@ import { HBLogo } from '../src/components/HBLogo';
 import { HBButton } from '../src/components/HBButton';
 import { colors } from '../src/theme/colors';
 import { UserRole } from '../src/types/auth.types';
+import { Glyph } from '../src/components/Glyph';
 
 export default function RootIndexScreen() {
   const router = useRouter();
@@ -63,7 +64,7 @@ export default function RootIndexScreen() {
     return (
       <SafeAreaView style={styles.statusContainer}>
         <View style={styles.statusCard}>
-          <Text style={styles.statusIcon}>{isSuspended ? '🚫' : '⏸️'}</Text>
+          <Glyph style={styles.statusIcon}>{isSuspended ? '🚫' : '⏸️'}</Glyph>
           <Text style={styles.statusTitle}>
             {isSuspended ? 'Account Suspended' : 'Account Inactive'}
           </Text>

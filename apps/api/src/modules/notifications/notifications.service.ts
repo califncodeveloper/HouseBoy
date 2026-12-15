@@ -17,6 +17,8 @@ export interface PushNotificationPayload {
   title: string;
   body: string;
   data?: Record<string, string>;
+  /** Loud, urgent alert (new job offer): dedicated alarm channel + sound, delivered immediately. */
+  alarm?: boolean;
 }
 
 export interface NotificationQueryParams {
@@ -51,7 +53,7 @@ export async function createNotification(
         userId: input.userId,
         type: input.type,
         metadata: {
-          path: ['idempotencyKey'],
+          path: '$.idempotencyKey',
           equals: input.idempotencyKey,
         },
       },
@@ -145,12 +147,23 @@ export async function sendPushNotification(
           data: payload.data ?? {},
           android: {
             priority: 'high',
+            ...(payload.alarm ? { ttl: 120_000 } : {}),
             notification: {
-              channelId: 'hb_booking_alerts',
-              priority: 'high',
-              defaultSound: true,
+              channelId: payload.alarm ? 'hb_job_alarm' : 'hb_booking_alerts',
+              priority: payload.alarm ? 'max' : 'high',
+              ...(payload.alarm ? { sound: 'job_alarm' } : { defaultSound: true }),
             },
           },
+          ...(payload.alarm
+            ? {
+                apns: {
+                  headers: { 'apns-priority': '10' },
+                  payload: {
+                    aps: { sound: 'job_alarm.wav', customData: { 'interruption-level': 'time-sensitive' } },
+                  },
+                },
+              }
+            : {}),
         });
         sentCount++;
       } catch (fcmError: any) {
@@ -207,6 +220,7 @@ export async function notifyUser(params: {
     title?: string;
     body?: string;
     data?: Record<string, string>;
+    alarm?: boolean;
   };
 }): Promise<void> {
   const result = await createNotification({
@@ -239,6 +253,7 @@ export async function notifyUser(params: {
     title: params.pushPayload?.title ?? params.title,
     body: params.pushPayload?.body ?? params.message,
     data: pushData,
+    alarm: params.pushPayload?.alarm,
   }).catch((err) => {
     logger.warn({ err, userId: params.userId }, 'Failed background push delivery');
   });

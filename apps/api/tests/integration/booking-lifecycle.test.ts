@@ -28,7 +28,12 @@ describe('Stage 8.5.3: Booking Lifecycle Management APIs', () => {
   const WORKER1_PROFILE_UUID = '44444444-4444-4444-8444-444444444853';
   const WORKER2_PROFILE_UUID = '55555555-5555-4555-8555-555555555853';
 
-  const futureDate = '2026-12-15';
+  // Always a Tuesday (the fixtures assume one), at least 2 days ahead, so the test never goes stale.
+  const futureDate = (() => {
+    const d = new Date(Date.now() + 2 * 86_400_000);
+    d.setUTCDate(d.getUTCDate() + ((2 - d.getUTCDay() + 7) % 7));
+    return d.toISOString().slice(0, 10);
+  })();
 
   const baseUser = {
     avatarUrl: null,

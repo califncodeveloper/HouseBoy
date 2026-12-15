@@ -14,6 +14,7 @@ import { useAccountDeletionMutation } from '../../src/hooks/useCustomerQueries';
 import { HBButton, HBTextInput } from '../../src/components';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
+import { Glyph } from '../../src/components/Glyph';
 
 export default function DeleteAccountScreen() {
   const router = useRouter();
@@ -111,7 +112,7 @@ export default function DeleteAccountScreen() {
       <ScrollView contentContainerStyle={styles.content} testID="delete-account-screen">
         {/* Warning Banner */}
         <View style={styles.warningCard}>
-          <Text style={styles.warningIcon}>⚠️</Text>
+          <Glyph style={styles.warningIcon}>⚠️</Glyph>
           <View style={styles.warningTextContainer}>
             <Text style={styles.warningTitle}>Permanent Account Deactivation</Text>
             <Text style={styles.warningBody}>

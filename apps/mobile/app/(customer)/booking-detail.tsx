@@ -18,6 +18,7 @@ import {
   BookingDatePicker,
   BookingHistorySection,
   BookingStatusBadge,
+  BookingTimeline,
   BookingTimeSlotSelector,
   EmptyState,
   ErrorState,
@@ -340,7 +341,7 @@ export default function BookingDetailScreen() {
                     onPress={() => setDemoOutcome('pending')}
                   >
                     <Text style={demoOutcome === 'pending' ? styles.miniChipTextActive : styles.miniChipText}>
-                      ⏱ Pending
+                      Pending
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -362,6 +363,7 @@ export default function BookingDetailScreen() {
                 <Text style={styles.refText}>#{booking.bookingReference}</Text>
                 <BookingStatusBadge status={booking.status} testID="booking-detail-status" />
               </View>
+              <BookingTimeline status={booking.status} />
               <Text style={styles.serviceTitle}>{booking.serviceName}</Text>
               {booking.categoryName ? (
                 <View style={styles.categoryBadge}>
@@ -372,12 +374,12 @@ export default function BookingDetailScreen() {
                 <Text style={styles.serviceDescriptionText}>{booking.serviceDescription}</Text>
               ) : null}
               <Text style={styles.metaText}>
-                📅 {booking.scheduledDate} • 🕒 {formatTime(booking.scheduledStartTime)}
+                {booking.scheduledDate} • {formatTime(booking.scheduledStartTime)}
                 {booking.scheduledEndTime ? ` - ${formatTime(booking.scheduledEndTime)}` : ''}
               </Text>
               {booking.estimatedDurationMinutes ? (
                 <Text style={styles.metaText}>
-                  ⏱ Estimated Duration: {booking.estimatedDurationMinutes} minutes
+                  Estimated Duration: {booking.estimatedDurationMinutes} minutes
                 </Text>
               ) : null}
               {booking.createdAt ? (
@@ -624,7 +626,7 @@ export default function BookingDetailScreen() {
               {/* Rebook previous service */}
               {isCompleted ? (
                 <HBButton
-                  title="🔄 Rebook This Service"
+                  title="Rebook This Service"
                   variant="primary"
                   size="md"
                   onPress={handleRebook}
@@ -653,7 +655,7 @@ export default function BookingDetailScreen() {
               {/* Reschedule */}
               {isReschedulable ? (
                 <HBButton
-                  title="📅 Reschedule Booking"
+                  title="Reschedule Booking"
                   variant="outline"
                   size="md"
                   onPress={handleOpenReschedule}
@@ -680,7 +682,7 @@ export default function BookingDetailScreen() {
 
               {/* Booking-specific Support */}
               <HBButton
-                title="💬 Get Help with Booking"
+                title="Get Help with Booking"
                 variant="outline"
                 size="md"
                 onPress={handleBookingSupport}

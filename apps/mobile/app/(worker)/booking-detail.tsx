@@ -260,7 +260,7 @@ export default function WorkerBookingDetailScreen() {
                 <Text style={styles.serviceDescriptionText}>{booking.serviceDescription}</Text>
               ) : null}
               <Text style={styles.metaText}>
-                📅 {booking.scheduledDate} • 🕒 {formatUtcTime(booking.scheduledStartTime)} –{' '}
+                {booking.scheduledDate} • {formatUtcTime(booking.scheduledStartTime)} –{' '}
                 {formatUtcTime(booking.scheduledEndTime)} ({booking.estimatedDurationMinutes} mins)
               </Text>
             </View>
@@ -304,10 +304,10 @@ export default function WorkerBookingDetailScreen() {
                   style={styles.linkButton}
                   onPress={() => Linking.openURL(`tel:${booking.address.recipientPhone}`)}
                 >
-                  <Text style={styles.linkButtonText}>📞 Call Customer</Text>
+                  <Text style={styles.linkButtonText}>Call Customer</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.linkButton} onPress={openNavigation}>
-                  <Text style={styles.linkButtonText}>🗺️ Open Maps</Text>
+                  <Text style={styles.linkButtonText}>Open Maps</Text>
                 </TouchableOpacity>
               </View>
             </View>

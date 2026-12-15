@@ -96,9 +96,9 @@ export default function RegisterScreen() {
       setPhoneError('Phone number is required');
       isValid = false;
     } else {
-      const phoneRegex = /^\+?[0-9\s-]{7,20}$/;
-      if (!phoneRegex.test(trimmedPhone)) {
-        setPhoneError('Please enter a valid phone number (7-20 digits)');
+      const phoneRegex = /^(?:\+91)?[6-9][0-9]{9}$/;
+      if (!phoneRegex.test(trimmedPhone.replace(/[\s-]/g, ''))) {
+        setPhoneError('Enter a valid 10-digit Indian mobile number');
         isValid = false;
       }
     }
@@ -217,7 +217,7 @@ export default function RegisterScreen() {
           {/* Partial Failure Notice */}
           {isPartialFailure ? (
             <View style={styles.partialFailureCard}>
-              <Text style={styles.partialFailureTitle}>⚠️ Setup Incomplete</Text>
+              <Text style={styles.partialFailureTitle}>Setup Incomplete</Text>
               <Text style={styles.partialFailureText}>
                 Your authentication account was created, but setting up your customer profile
                 encountered an issue. Tap below to retry without recreating your account.

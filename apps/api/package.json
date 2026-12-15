@@ -9,12 +9,13 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand",
-    "test:watch": "node --experimental-vm-modules node_modules/jest/bin/jest.js --watch",
+    "test": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js --runInBand",
+    "test:watch": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js --watch",
     "prisma:generate": "prisma generate",
     "db:seed": "prisma db seed",
     "seed:demo-pricing": "tsx src/scripts/seed-demo-pricing.ts",
-    "admin:provision": "tsx src/scripts/provision-admin.ts"
+    "admin:provision": "tsx src/scripts/provision-admin.ts",
+    "db:constraints": "prisma db execute --file prisma/sql/active-booking-constraint.sql --schema prisma/schema.prisma"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
