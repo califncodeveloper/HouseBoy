@@ -11,6 +11,7 @@ import { typography } from '../theme/typography';
 import { HBTextInput, type TextInputInstance } from './HBTextInput';
 import { HBButton } from './HBButton';
 import { HBAlert } from './HBAlert';
+import { AddressSearch } from './AddressSearch';
 import type { CreateCustomerAddressPayload, CustomerAddress } from '../types/customer.types';
 
 export interface AddressFormProps {
@@ -134,6 +135,15 @@ export const AddressForm: React.FC<AddressFormProps> = ({
           testID={`${testID}-alert`}
         />
       ) : null}
+
+      <AddressSearch
+        onSelect={(p) => {
+          setAddressLine1(p.addressLine1);
+          setCity(p.city);
+          setStateName(p.state);
+          setPostalCode(p.postalCode);
+        }}
+      />
 
       {/* Label selector presets */}
       <View style={styles.labelSection}>

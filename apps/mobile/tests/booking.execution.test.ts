@@ -165,6 +165,7 @@ describe('Stage 8.5.4: Mobile Service Execution & Completion', () => {
 
   it('renders WorkerBookingDetailScreen with Start Service action and execution card', () => {
     jest.spyOn(React, 'useState').mockImplementation((init?: any) => [init, jest.fn()]);
+    jest.spyOn(React, 'useEffect').mockImplementation(() => undefined);
     jest.spyOn(authHook, 'useAuth').mockReturnValue({ isWorkerApproved: true } as any);
     jest.spyOn(workerQueries, 'useWorkerBookingDetailQuery').mockReturnValue({
       data: baseBooking,
@@ -191,6 +192,7 @@ describe('Stage 8.5.4: Mobile Service Execution & Completion', () => {
 
   it('renders CustomerBookingDetailScreen with Service Progress and Completion Summary distinguishing worker completion', () => {
     jest.spyOn(React, 'useState').mockImplementation((init?: any) => [init, jest.fn()]);
+    jest.spyOn(React, 'useEffect').mockImplementation(() => undefined);
     jest.spyOn(customerQueries, 'useBookingDetailQuery').mockReturnValue({
       data: {
         ...baseBooking,

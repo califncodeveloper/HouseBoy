@@ -1,7 +1,9 @@
 import { formatIstTime } from '../../src/utils/time';
-import React, { useState } from 'react';
+import { geocodeAddress, staticMapUrl } from '../../src/services/geoapify';
+import React, { useEffect, useState } from 'react';
 import {
   Alert,
+  Image,
   Linking,
   RefreshControl,
   ScrollView,
@@ -164,6 +166,22 @@ export default function WorkerBookingDetailScreen() {
     ]);
   };
 
+  // Map preview: look up the address once; no map is shown if the lookup fails or no key is set.
+  const [mapUrl, setMapUrl] = useState<string | null>(null);
+  const addressText = booking
+    ? `${booking.address.addressLine1}, ${booking.address.city}, ${booking.address.state} ${booking.address.postalCode}`
+    : null;
+  useEffect(() => {
+    if (!addressText) return;
+    let stale = false;
+    geocodeAddress(addressText)
+      .then((p) => !stale && setMapUrl(p ? staticMapUrl(p.lat, p.lon) : null))
+      .catch(() => {});
+    return () => {
+      stale = true;
+    };
+  }, [addressText]);
+
   const openNavigation = () => {
     if (!booking) return;
     const query = encodeURIComponent(
@@ -292,6 +310,11 @@ export default function WorkerBookingDetailScreen() {
               <Text style={styles.metaText}>
                 {booking.address.city}, {booking.address.state} - {booking.address.postalCode}
               </Text>
+              {mapUrl ? (
+                <TouchableOpacity onPress={openNavigation} activeOpacity={0.85} testID="job-map-preview">
+                  <Image source={{ uri: mapUrl }} style={{ height: 140, borderRadius: 8, marginVertical: 8 }} resizeMode="cover" />
+                </TouchableOpacity>
+              ) : null}
               <View style={styles.navActions}>
                 <TouchableOpacity
                   style={styles.linkButton}
