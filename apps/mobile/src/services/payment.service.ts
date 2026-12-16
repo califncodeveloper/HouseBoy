@@ -5,6 +5,7 @@ import type {
   PaymentConfigResult,
   ProcessDemoPaymentPayload,
   ProcessDemoPaymentResult,
+  VerifyRazorpayPaymentPayload,
 } from '../types/customer.types';
 
 interface ApiEnvelope<T> {
@@ -33,6 +34,13 @@ export async function processDemoPayment(
     '/payments/demo-process',
     payload
   );
+  return res.data.data as ProcessDemoPaymentResult;
+}
+
+export async function verifyRazorpayPayment(
+  payload: VerifyRazorpayPaymentPayload
+): Promise<ProcessDemoPaymentResult> {
+  const res = await apiClient.post<ApiEnvelope<ProcessDemoPaymentResult>>('/payments/verify', payload);
   return res.data.data as ProcessDemoPaymentResult;
 }
 

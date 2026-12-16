@@ -32,6 +32,7 @@ import type {
   CreateCustomerAddressPayload,
   CreateReviewPayload,
   ProcessDemoPaymentPayload,
+  VerifyRazorpayPaymentPayload,
   ServicesQueryParams,
   ValidateBookingSchedulePayload,
   UpdateCustomerProfileInput,
@@ -52,6 +53,7 @@ import {
   fetchPaymentConfig,
   initiatePayment,
   processDemoPayment,
+  verifyRazorpayPayment,
 } from '../services/payment.service';
 
 export const customerQueryKeys = {
@@ -372,6 +374,19 @@ export function usePaymentConfigQuery() {
 export function useInitiatePaymentMutation() {
   return useMutation({
     mutationFn: (bookingId: string) => initiatePayment(bookingId),
+  });
+}
+
+export function useVerifyRazorpayPaymentMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: VerifyRazorpayPaymentPayload) => verifyRazorpayPayment(payload),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['customer', 'bookings'] });
+      queryClient.invalidateQueries({ queryKey: customerQueryKeys.bookingDetail(variables.bookingId) });
+      queryClient.invalidateQueries({ queryKey: ['booking', 'payment', variables.bookingId] });
+      queryClient.invalidateQueries({ queryKey: customerQueryKeys.upcomingBookings });
+    },
   });
 }
 

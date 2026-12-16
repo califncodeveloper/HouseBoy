@@ -330,6 +330,7 @@ export interface BookingReviewData {
   paymentPolicy: {
     onlinePrepaidRequired: boolean;
     paymentIntegrationReady: boolean;
+    isDemoPayment?: boolean;
   };
 }
 
@@ -373,6 +374,13 @@ export interface ProcessDemoPaymentPayload {
   bookingId: string;
   simulatedOutcome?: SimulatedPaymentOutcome;
   idempotencyKey: string;
+}
+
+export interface VerifyRazorpayPaymentPayload {
+  bookingId: string;
+  razorpayOrderId: string;
+  razorpayPaymentId: string;
+  razorpaySignature: string;
 }
 
 export interface ProcessDemoPaymentResult {

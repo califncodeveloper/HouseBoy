@@ -33,6 +33,7 @@ import {
   useValidateBookingScheduleMutation,
 } from '../../src/hooks/useCustomerQueries';
 import { extractApiErrorMessage } from '../../src/services/booking.service';
+import { useOnlinePayment } from '../../src/hooks/useOnlinePayment';
 import type { BookingReviewData, SimulatedPaymentOutcome } from '../../src/types/customer.types';
 
 export default function BookServiceScreen() {
@@ -146,8 +147,11 @@ export default function BookServiceScreen() {
   const validateScheduleMutation = useValidateBookingScheduleMutation();
   const createBookingMutation = useCreateBookingMutation();
   const processDemoPaymentMutation = useProcessDemoPaymentMutation();
+  const onlinePayment = useOnlinePayment();
 
-  const isPaying = createBookingMutation.isPending || processDemoPaymentMutation.isPending;
+  const isPaying =
+    createBookingMutation.isPending || processDemoPaymentMutation.isPending || onlinePayment.isVerifying;
+  const isDemoPayment = reviewData?.paymentPolicy?.isDemoPayment ?? true;
 
   const suggestedAlternativeDates = useMemo(() => {
     return availableDates
@@ -219,6 +223,27 @@ export default function BookServiceScreen() {
         setPendingBookingId(created.id);
       }
 
+      if (!isDemoPayment) {
+        // Real payment: Razorpay checkout, then server-side verification.
+        const outcome = await onlinePayment.pay(bookingId, service.name);
+        if (outcome.status === 'paid') {
+          setConfirmedBooking({
+            id: bookingId,
+            reference: outcome.result.bookingReference || bookingRef,
+            date: effectiveSelectedDate,
+            time: selectedTimeSlot,
+            amount: outcome.result.amount,
+            currency: outcome.result.currency || 'INR',
+          });
+          setStep('confirmed');
+        } else if (outcome.status === 'cancelled') {
+          setSubmitWarning('Payment was not completed. Your booking is held as pending - tap Pay to try again.');
+        } else {
+          setSubmitError(outcome.message);
+        }
+        return;
+      }
+
       // 2. Generate deterministic idempotency key for this payment simulation attempt
       const idempotencyKey = `demo_pay_${bookingId}_${Date.now()}`;
 
@@ -280,7 +305,9 @@ export default function BookServiceScreen() {
             {step === 'confirmed'
               ? 'Booking Confirmed'
               : step === 'review'
-                ? 'Review & Pay Demo'
+                ? isDemoPayment
+                  ? 'Review & Pay Demo'
+                  : 'Review & Pay'
                 : 'Schedule Service'}
           </Text>
           <Text style={styles.headerSubtitle}>
@@ -511,6 +538,7 @@ export default function BookServiceScreen() {
           </View>
         )}
       </ScrollView>
+      {onlinePayment.checkoutElement}
     </SafeAreaView>
   );
 }

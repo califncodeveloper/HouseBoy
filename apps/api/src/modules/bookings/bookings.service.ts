@@ -1107,6 +1107,7 @@ export async function validateBookingSchedule(
     paymentPolicy: {
       onlinePrepaidRequired: true,
       paymentIntegrationReady,
+      isDemoPayment: isMockMode,
     },
   };
 }

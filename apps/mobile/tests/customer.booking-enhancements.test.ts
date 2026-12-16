@@ -316,6 +316,8 @@ describe('Stage 8.7.2: Mobile Customer Booking Experience (Unit)', () => {
         mutateAsync: jest.fn(),
       } as any);
 
+      jest.spyOn(customerQueries, 'usePaymentConfigQuery').mockReturnValue({ data: { paymentMode: 'mock', isDemo: true } } as any);
+      jest.spyOn(customerQueries, 'useVerifyRazorpayPaymentMutation').mockReturnValue({ isPending: false, mutateAsync: jest.fn() } as any);
       jest.spyOn(customerQueries, 'useProcessDemoPaymentMutation').mockReturnValue({
         isPending: false,
         mutateAsync: jest.fn(),
@@ -382,6 +384,8 @@ describe('Stage 8.7.2: Mobile Customer Booking Experience (Unit)', () => {
         mutateAsync: jest.fn(),
       } as any);
 
+      jest.spyOn(customerQueries, 'usePaymentConfigQuery').mockReturnValue({ data: { paymentMode: 'mock', isDemo: true } } as any);
+      jest.spyOn(customerQueries, 'useVerifyRazorpayPaymentMutation').mockReturnValue({ isPending: false, mutateAsync: jest.fn() } as any);
       jest.spyOn(customerQueries, 'useProcessDemoPaymentMutation').mockReturnValue({
         isPending: false,
         mutateAsync: jest.fn(),

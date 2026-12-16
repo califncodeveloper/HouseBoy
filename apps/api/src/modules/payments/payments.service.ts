@@ -25,7 +25,11 @@ import {
   isWorkerAvailableForSlot,
 } from '../bookings/scheduling.utils.js';
 import { getPaymentProvider } from './payment-provider.factory.js';
-import { AdminTransactionsQueryInput, ProcessDemoPaymentInput } from './payments.schema.js';
+import {
+  AdminTransactionsQueryInput,
+  ProcessDemoPaymentInput,
+  VerifyRazorpayPaymentInput,
+} from './payments.schema.js';
 
 export interface InitiatePaymentResult {
   paymentId: string;
@@ -57,6 +61,76 @@ export interface ProcessPaymentResponse {
   errorCode?: string;
   errorDescription?: string;
   confirmedAt?: string;
+}
+
+type BookingForAvailability = {
+  serviceId: string;
+  scheduledDate: Date;
+  scheduledStartTime: Date;
+  scheduledEndTime: Date;
+  service: { slug?: string | null };
+};
+
+/** A booking is only worth charging for if a qualified, free worker exists for its slot. */
+async function assertWorkerAvailableForBooking(
+  db: Prisma.TransactionClient,
+  booking: BookingForAvailability,
+  now: Date
+): Promise<void> {
+  if (typeof db.workerProfile?.findMany !== 'function') return;
+  const bufferMinutes = getServiceBufferMinutes(booking.service.slug ?? '');
+  const schedulableWorkers = await findSchedulableWorkersForService(
+    booking.serviceId,
+    booking.scheduledDate,
+    booking.scheduledDate,
+    booking.scheduledStartTime,
+    new Date(booking.scheduledEndTime.getTime() + bufferMinutes * 60_000),
+    db
+  );
+
+  const hasWorker = schedulableWorkers.some((w) =>
+    isWorkerAvailableForSlot(
+      w,
+      booking.serviceId,
+      booking.scheduledDate.toISOString().slice(0, 10),
+      booking.scheduledStartTime,
+      booking.scheduledEndTime,
+      bufferMinutes,
+      now
+    )
+  );
+
+  if (!hasWorker) {
+    throw new ConflictError(
+      'No qualified worker is available for the selected date and time slot. Please reschedule before confirming payment.',
+      'NO_WORKER_AVAILABLE'
+    );
+  }
+}
+
+/** After a payment commits: tell the customer, then ring every eligible worker (first to accept wins). */
+async function dispatchBookingConfirmed(
+  info: { bookingId: string; bookingReference: string; userId: string },
+  isDemo: boolean
+): Promise<void> {
+  const suffix = isDemo ? ' (Demo)' : '';
+  try {
+    await createNotification({
+      userId: info.userId,
+      title: `Booking Confirmed${suffix}`,
+      message: `Your booking #${info.bookingReference} has been successfully paid and confirmed${isDemo ? ' in demo mode' : ''}.`,
+      type: 'booking_confirmed',
+      metadata: { bookingId: info.bookingId, bookingReference: info.bookingReference, isDemo },
+    });
+    await sendPushNotification(info.userId, {
+      title: `Booking Confirmed${suffix}`,
+      body: `Your booking #${info.bookingReference} is confirmed. A verified professional will be assigned.`,
+      data: { bookingId: info.bookingId, bookingReference: info.bookingReference },
+    });
+  } catch (err) {
+    console.warn('[PaymentsService] Error sending post-commit notification:', err);
+  }
+  void alertEligibleWorkersOfOpenJob(info.bookingId);
 }
 
 /**
@@ -109,7 +183,41 @@ export async function initiatePayment(
     });
   }
 
+  if (booking.status === BookingStatus.confirmed && payment.status === PaymentStatus.paid) {
+    throw new ConflictError('This booking is already paid', 'ALREADY_PAID');
+  }
+
   const provider = getPaymentProvider();
+  const result = (providerOrderId: string, keyId?: string): InitiatePaymentResult => ({
+    paymentId: payment.id,
+    bookingId: booking.id,
+    bookingReference: booking.bookingReference,
+    amount: Number(booking.totalAmount),
+    currency: booking.currency,
+    isDemo: provider.isDemo,
+    paymentMode: env.PAYMENT_MODE || 'mock',
+    providerOrderId,
+    keyId,
+    status: payment.status,
+  });
+
+  if (!provider.isDemo) {
+    // Never take money for a slot nobody can serve.
+    await assertWorkerAvailableForBooking(prisma as unknown as Prisma.TransactionClient, booking, new Date());
+
+    // A retry reuses the open order instead of piling up new ones.
+    const open = await prisma.paymentTransaction.findFirst({
+      where: {
+        paymentId: payment.id,
+        provider: PaymentProvider.razorpay,
+        status: TransactionStatus.initiated,
+        amount: booking.totalAmount,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (open?.providerOrderId) return result(open.providerOrderId, env.RAZORPAY_KEY_ID);
+  }
+
   const order = await provider.createOrder({
     bookingId: booking.id,
     bookingReference: booking.bookingReference,
@@ -120,18 +228,22 @@ export async function initiatePayment(
     customerPhone: booking.customerProfile.user.phone ?? undefined,
   });
 
-  return {
-    paymentId: payment.id,
-    bookingId: booking.id,
-    bookingReference: booking.bookingReference,
-    amount: Number(booking.totalAmount),
-    currency: booking.currency,
-    isDemo: provider.isDemo,
-    paymentMode: env.PAYMENT_MODE || 'mock',
-    providerOrderId: order.providerOrderId,
-    keyId: order.keyId,
-    status: payment.status,
-  };
+  if (!provider.isDemo) {
+    // The order is bound to this booking here, so a later payment proof can only settle this booking.
+    await prisma.paymentTransaction.create({
+      data: {
+        paymentId: payment.id,
+        idempotencyKey: `order:${order.providerOrderId}`,
+        provider: PaymentProvider.razorpay,
+        providerOrderId: order.providerOrderId,
+        amount: booking.totalAmount,
+        currency: booking.currency,
+        status: TransactionStatus.initiated,
+      },
+    });
+  }
+
+  return result(order.providerOrderId, order.keyId);
 }
 
 /**
@@ -267,36 +379,7 @@ export async function processDemoPayment(
     }
 
     // 6. Validate worker qualification and availability (Requirement 5)
-    if (typeof tx.workerProfile?.findMany === 'function') {
-      const bufferMinutes = getServiceBufferMinutes(booking.service.slug ?? '');
-      const schedulableWorkers = await findSchedulableWorkersForService(
-        booking.serviceId,
-        booking.scheduledDate,
-        booking.scheduledDate,
-        booking.scheduledStartTime,
-        new Date(booking.scheduledEndTime.getTime() + bufferMinutes * 60_000),
-        tx
-      );
-
-      const hasWorker = schedulableWorkers.some((w) =>
-        isWorkerAvailableForSlot(
-          w,
-          booking.serviceId,
-          booking.scheduledDate.toISOString().slice(0, 10),
-          booking.scheduledStartTime,
-          booking.scheduledEndTime,
-          bufferMinutes,
-          now
-        )
-      );
-
-      if (!hasWorker) {
-        throw new ConflictError(
-          'No qualified worker is available for the selected date and time slot. Please reschedule before confirming payment.',
-          'NO_WORKER_AVAILABLE'
-        );
-      }
-    }
+    await assertWorkerAvailableForBooking(tx, booking, now);
 
     // 7. Invoke Payment Provider Abstraction
     const provider = getPaymentProvider();
@@ -389,33 +472,155 @@ export async function processDemoPayment(
 
   // 11. Dispatch notifications AFTER transaction commits (Requirement 11)
   if (notificationHolder.current) {
-    try {
-      await createNotification({
-        userId: notificationHolder.current.userId,
-        title: 'Booking Confirmed (Demo)',
-        message: `Your booking #${notificationHolder.current.bookingReference} has been successfully paid and confirmed in demo mode.`,
-        type: 'booking_confirmed',
-        metadata: {
-          bookingId: notificationHolder.current.bookingId,
-          bookingReference: notificationHolder.current.bookingReference,
-          isDemo: true,
-        },
-      });
-      await sendPushNotification(notificationHolder.current.userId, {
-        title: 'Booking Confirmed (Demo)',
-        body: `Your booking #${notificationHolder.current.bookingReference} is confirmed. A verified professional will be assigned.`,
-        data: {
-          bookingId: notificationHolder.current.bookingId,
-          bookingReference: notificationHolder.current.bookingReference,
-        },
-      });
-    } catch (err) {
-      console.warn('[PaymentsService] Error sending post-commit notification:', err);
-    }
-    // Ring every eligible worker; the first to accept gets the job.
-    void alertEligibleWorkersOfOpenJob(notificationHolder.current.bookingId);
+    await dispatchBookingConfirmed(notificationHolder.current, true);
   }
 
+  return response;
+}
+
+/**
+ * Settles a booking from a Razorpay checkout result.
+ * The signature proves Razorpay issued this (order, payment) pair; the stored order proves
+ * the order was created for this booking and amount. Repeating the call is safe.
+ */
+export async function verifyRazorpayPayment(
+  input: VerifyRazorpayPaymentInput,
+  customerProfileId: string,
+  userId: string
+): Promise<ProcessPaymentResponse> {
+  const provider = getPaymentProvider();
+  if (provider.isDemo) {
+    throw new BadRequestError('Online payments are not enabled on this server.', 'PAYMENT_MODE_NOT_RAZORPAY');
+  }
+
+  const confirmation: { current: { bookingId: string; bookingReference: string; userId: string } | null } = {
+    current: null,
+  };
+
+  const response = await prisma.$transaction(async (tx) => {
+    await lockBookingRow(tx, input.bookingId);
+
+    const booking = await tx.booking.findUnique({
+      where: { id: input.bookingId },
+      include: { payment: true },
+    });
+    if (!booking) throw new NotFoundError('Booking not found', 'BOOKING_NOT_FOUND');
+    if (booking.customerProfileId !== customerProfileId) {
+      throw new ForbiddenError('You do not have permission to pay for this booking', 'FORBIDDEN_BOOKING_ACCESS');
+    }
+    if (!booking.payment) {
+      throw new BadRequestError('No payment was started for this booking', 'PAYMENT_NOT_INITIATED');
+    }
+
+    const order = await tx.paymentTransaction.findFirst({
+      where: {
+        paymentId: booking.payment.id,
+        provider: PaymentProvider.razorpay,
+        providerOrderId: input.razorpayOrderId,
+      },
+    });
+    if (!order) throw new BadRequestError('This payment does not belong to the booking', 'ORDER_MISMATCH');
+
+    const base = {
+      isDemo: false,
+      bookingId: booking.id,
+      bookingReference: booking.bookingReference,
+      transactionId: order.id,
+      providerOrderId: input.razorpayOrderId,
+      amount: Number(booking.totalAmount),
+      currency: booking.currency,
+    };
+
+    if (order.status === TransactionStatus.captured) {
+      return {
+        ...base,
+        success: true,
+        bookingStatus: booking.status,
+        paymentStatus: booking.payment.status,
+        transactionStatus: order.status,
+        providerPaymentId: order.providerPaymentId ?? undefined,
+        paymentMethod: order.paymentMethod ?? 'razorpay',
+        confirmedAt: booking.updatedAt.toISOString(),
+      };
+    }
+
+    const result = await provider.processPayment({
+      bookingId: booking.id,
+      paymentId: booking.payment.id,
+      amount: Number(booking.totalAmount),
+      currency: booking.currency,
+      idempotencyKey: order.idempotencyKey,
+      providerOrderId: input.razorpayOrderId,
+      providerPaymentId: input.razorpayPaymentId,
+      providerSignature: input.razorpaySignature,
+    });
+
+    if (!result.success) {
+      await tx.paymentTransaction.update({
+        where: { id: order.id },
+        data: {
+          status: TransactionStatus.failed,
+          errorCode: result.errorCode ?? null,
+          errorDescription: result.errorDescription ?? null,
+        },
+      });
+      return {
+        ...base,
+        success: false,
+        bookingStatus: booking.status,
+        paymentStatus: booking.payment.status,
+        transactionStatus: TransactionStatus.failed,
+        paymentMethod: result.paymentMethod,
+        errorCode: result.errorCode,
+        errorDescription: result.errorDescription,
+      };
+    }
+
+    await tx.paymentTransaction.update({
+      where: { id: order.id },
+      data: {
+        status: TransactionStatus.captured,
+        providerPaymentId: input.razorpayPaymentId,
+        providerSignature: input.razorpaySignature,
+        paymentMethod: result.paymentMethod,
+        errorCode: null,
+        errorDescription: null,
+      },
+    });
+    await tx.payment.update({
+      where: { id: booking.payment.id },
+      data: { status: PaymentStatus.paid, paidAmount: booking.totalAmount },
+    });
+
+    let finalStatus = booking.status;
+    if (booking.status === BookingStatus.pending) {
+      finalStatus = BookingStatus.confirmed;
+      await tx.booking.update({ where: { id: booking.id }, data: { status: BookingStatus.confirmed } });
+      await tx.bookingStatusHistory.create({
+        data: {
+          bookingId: booking.id,
+          fromStatus: booking.status,
+          toStatus: BookingStatus.confirmed,
+          changedByUserId: userId,
+          reason: 'Booking confirmed via Razorpay online payment',
+        },
+      });
+      confirmation.current = { bookingId: booking.id, bookingReference: booking.bookingReference, userId };
+    }
+
+    return {
+      ...base,
+      success: true,
+      bookingStatus: finalStatus,
+      paymentStatus: PaymentStatus.paid,
+      transactionStatus: TransactionStatus.captured,
+      providerPaymentId: input.razorpayPaymentId,
+      paymentMethod: result.paymentMethod,
+      confirmedAt: new Date().toISOString(),
+    };
+  });
+
+  if (confirmation.current) await dispatchBookingConfirmed(confirmation.current, false);
   return response;
 }
 

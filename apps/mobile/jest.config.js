@@ -8,6 +8,8 @@ module.exports = {
     '\\.(png|jpe?g|webp|gif)$': '<rootDir>/tests/mocks/file.js',
     '^expo-notifications$': '<rootDir>/tests/mocks/expo-notifications.ts',
     '^@expo/vector-icons$': '<rootDir>/tests/mocks/vector-icons.ts',
+    '^react-native-webview$': '<rootDir>/tests/mocks/react-native-webview.ts',
+    '^expo-speech$': '<rootDir>/tests/mocks/expo-speech.ts',
     '^expo-audio$': '<rootDir>/tests/mocks/expo-audio.ts',
     '^react-native$': '<rootDir>/tests/mocks/react-native.ts',
     '^@react-native-async-storage/async-storage$': '<rootDir>/tests/mocks/async-storage.ts',

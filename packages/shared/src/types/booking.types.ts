@@ -138,6 +138,8 @@ export interface BookingReviewDataDto {
   paymentPolicy: {
     onlinePrepaidRequired: boolean;
     paymentIntegrationReady: boolean;
+    /** True only for the simulated gateway; the app shows the demo payment UI for it. */
+    isDemoPayment?: boolean;
   };
 }
 

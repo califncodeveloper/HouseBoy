@@ -17,6 +17,13 @@ export const processDemoPaymentSchema = z.object({
     .max(100, { message: 'idempotencyKey cannot exceed 100 characters' }),
 });
 
+export const verifyRazorpayPaymentSchema = z.object({
+  bookingId: z.string().uuid({ message: 'Valid booking UUID is required' }),
+  razorpayOrderId: z.string().min(5).max(128),
+  razorpayPaymentId: z.string().min(5).max(128),
+  razorpaySignature: z.string().min(10).max(255),
+});
+
 export const bookingIdParamSchema = z.object({
   bookingId: z.string().uuid({ message: 'Valid booking UUID is required' }),
 });
@@ -30,4 +37,5 @@ export const adminTransactionsQuerySchema = z.object({
 
 export type InitiatePaymentInput = z.infer<typeof initiatePaymentSchema>;
 export type ProcessDemoPaymentInput = z.infer<typeof processDemoPaymentSchema>;
+export type VerifyRazorpayPaymentInput = z.infer<typeof verifyRazorpayPaymentSchema>;
 export type AdminTransactionsQueryInput = z.infer<typeof adminTransactionsQuerySchema>;

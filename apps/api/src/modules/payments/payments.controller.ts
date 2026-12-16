@@ -6,6 +6,7 @@ import { AuthenticatedRequest } from '../../common/types/index.js';
 import {
   initiatePayment,
   processDemoPayment,
+  verifyRazorpayPayment,
   getBookingPayment,
   getAdminPaymentTransactions,
   getAdminRevenueSummary,
@@ -14,6 +15,7 @@ import {
   AdminTransactionsQueryInput,
   InitiatePaymentInput,
   ProcessDemoPaymentInput,
+  VerifyRazorpayPaymentInput,
 } from './payments.schema.js';
 
 export async function getPaymentConfigHandler(_req: AuthenticatedRequest, res: Response, next: NextFunction) {
@@ -48,6 +50,36 @@ export async function initiatePaymentHandler(req: AuthenticatedRequest, res: Res
     );
 
     return sendSuccess(res, 'Payment order initiated successfully', result, 201);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function verifyRazorpayPaymentHandler(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const dbUser = req.dbUser;
+    if (!dbUser || !dbUser.customerProfile) {
+      throw new UnauthorizedError('Customer authentication required to verify a payment');
+    }
+
+    const result = await verifyRazorpayPayment(
+      req.body as VerifyRazorpayPaymentInput,
+      dbUser.customerProfile.id,
+      dbUser.id
+    );
+
+    if (result.success) {
+      return sendSuccess(res, 'Payment verified. Booking confirmed!', result, 200);
+    }
+    return res.status(402).json({
+      success: false,
+      message: result.errorDescription || 'Payment could not be verified.',
+      data: result,
+      error: {
+        code: result.errorCode || 'PAYMENT_VERIFICATION_FAILED',
+        message: result.errorDescription || 'Payment could not be verified.',
+      },
+    });
   } catch (error) {
     next(error);
   }

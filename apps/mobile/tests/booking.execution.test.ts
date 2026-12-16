@@ -8,6 +8,10 @@ import * as workerQueries from '../src/hooks/useWorkerQueries';
 import * as customerQueries from '../src/hooks/useCustomerQueries';
 import * as authHook from '../src/hooks/useAuth';
 
+jest.mock('../src/hooks/useOnlinePayment', () => ({
+  useOnlinePayment: () => ({ pay: jest.fn(), checkoutElement: null, isVerifying: false }),
+}));
+
 jest.mock('../src/services/apiClient', () => ({
   apiClient: {
     get: jest.fn(),
@@ -202,6 +206,8 @@ describe('Stage 8.5.4: Mobile Service Execution & Completion', () => {
     } as any);
     jest.spyOn(customerQueries, 'useCancelBookingMutation').mockReturnValue({ isPending: false, mutateAsync: jest.fn() } as any);
     jest.spyOn(customerQueries, 'useRescheduleBookingMutation').mockReturnValue({ isPending: false, mutateAsync: jest.fn() } as any);
+    jest.spyOn(customerQueries, 'usePaymentConfigQuery').mockReturnValue({ data: { paymentMode: 'mock', isDemo: true } } as any);
+    jest.spyOn(customerQueries, 'useVerifyRazorpayPaymentMutation').mockReturnValue({ isPending: false, mutateAsync: jest.fn() } as any);
     jest.spyOn(customerQueries, 'useProcessDemoPaymentMutation').mockReturnValue({ isPending: false, mutateAsync: jest.fn() } as any);
     jest.spyOn(customerQueries, 'useSubmitReviewMutation').mockReturnValue({ isPending: false, mutateAsync: jest.fn() } as any);
     jest.spyOn(customerQueries, 'useAvailableDatesQuery').mockReturnValue({ data: undefined, isLoading: false, isError: false, refetch: jest.fn() } as any);

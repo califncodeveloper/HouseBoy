@@ -42,21 +42,46 @@ export class RazorpayPaymentProvider implements IPaymentProvider {
   }
 
   public async createOrder(params: CreateOrderParams): Promise<OrderResult> {
-    // In live production, calls Razorpay Orders API:
-    // POST https://api.razorpay.com/v1/orders
-    // For now, throws if called without active live gateway credentials
     if (!this.keyId.startsWith('rzp_live_') && !this.keyId.startsWith('rzp_test_')) {
-      throw new BadRequestError(
-        'Invalid Razorpay key ID format.',
-        'RAZORPAY_INVALID_KEY'
-      );
+      throw new BadRequestError('Invalid Razorpay key ID format.', 'RAZORPAY_INVALID_KEY');
     }
 
-    // In a live integration, Razorpay SDK or fetch is invoked here
-    throw new BadRequestError(
-      'Live Razorpay gateway integration is pending official gateway activation. Please use PAYMENT_MODE=mock for demo testing.',
-      'GATEWAY_PENDING_ACTIVATION'
-    );
+    // Razorpay takes the smallest currency unit (paise) as an integer.
+    const amountMinor = Math.round(params.amount * 100);
+    let res: Response;
+    try {
+      res = await fetch('https://api.razorpay.com/v1/orders', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Basic ${Buffer.from(`${this.keyId}:${this.keySecret}`).toString('base64')}`,
+        },
+        body: JSON.stringify({
+          amount: amountMinor,
+          currency: params.currency,
+          receipt: params.bookingReference.slice(0, 40),
+          notes: { bookingId: params.bookingId, ...params.notes },
+        }),
+        signal: AbortSignal.timeout(15_000),
+      });
+    } catch {
+      throw new BadRequestError('Could not reach the payment gateway. Please try again.', 'RAZORPAY_UNREACHABLE');
+    }
+
+    const body = (await res.json().catch(() => ({}))) as { id?: string; amount?: number };
+    if (!res.ok || !body.id || body.amount !== amountMinor) {
+      // Gateway error text is not shown to customers; it can echo account details.
+      throw new BadRequestError('Could not start the payment. Please try again.', 'RAZORPAY_ORDER_FAILED');
+    }
+
+    return {
+      provider: PaymentProvider.razorpay,
+      providerOrderId: body.id,
+      amount: params.amount,
+      currency: params.currency,
+      isDemo: false,
+      keyId: this.keyId,
+    };
   }
 
   public async processPayment(params: ProcessPaymentParams): Promise<PaymentProcessResult> {

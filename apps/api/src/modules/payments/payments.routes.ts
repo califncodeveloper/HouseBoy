@@ -11,6 +11,7 @@ import {
   bookingIdParamSchema,
   initiatePaymentSchema,
   processDemoPaymentSchema,
+  verifyRazorpayPaymentSchema,
   adminTransactionsQuerySchema,
 } from './payments.schema.js';
 import {
@@ -18,6 +19,7 @@ import {
   getPaymentConfigHandler,
   initiatePaymentHandler,
   processDemoPaymentHandler,
+  verifyRazorpayPaymentHandler,
   getAdminPaymentTransactionsHandler,
   getAdminRevenueSummaryHandler,
 } from './payments.controller.js';
@@ -44,6 +46,15 @@ paymentsRouter.post(
   requireRole(Role.customer),
   validateRequest({ body: processDemoPaymentSchema }),
   processDemoPaymentHandler
+);
+
+paymentsRouter.post(
+  '/verify',
+  requireAuth,
+  requireActiveUser,
+  requireRole(Role.customer),
+  validateRequest({ body: verifyRazorpayPaymentSchema }),
+  verifyRazorpayPaymentHandler
 );
 
 paymentsRouter.get(

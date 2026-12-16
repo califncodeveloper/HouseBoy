@@ -34,9 +34,11 @@ import {
   useBookingDetailQuery,
   useCancelBookingMutation,
   useProcessDemoPaymentMutation,
+  usePaymentConfigQuery,
   useRescheduleBookingMutation,
   useSubmitReviewMutation,
 } from '../../src/hooks/useCustomerQueries';
+import { useOnlinePayment } from '../../src/hooks/useOnlinePayment';
 import { extractApiErrorMessage } from '../../src/services/booking.service';
 import type { SimulatedPaymentOutcome } from '../../src/types/customer.types';
 
@@ -79,7 +81,10 @@ export default function BookingDetailScreen() {
   const [rescheduleReason, setRescheduleReason] = useState('');
   const [rescheduleError, setRescheduleError] = useState<string | null>(null);
 
-  // Demo payment state
+  // Payment state: real checkout when the server runs Razorpay, otherwise the demo simulator
+  const { data: paymentConfig } = usePaymentConfigQuery();
+  const isRealPayment = paymentConfig?.isDemo === false;
+  const onlinePayment = useOnlinePayment();
   const processDemoPaymentMutation = useProcessDemoPaymentMutation();
   const [demoOutcome, setDemoOutcome] = useState<SimulatedPaymentOutcome>('success');
   const [payError, setPayError] = useState<string | null>(null);
@@ -111,6 +116,19 @@ export default function BookingDetailScreen() {
       void refetch();
     } catch (err) {
       setReviewError(extractApiErrorMessage(err, 'Failed to submit review. Please try again.'));
+    }
+  };
+
+  const handlePayOnline = async () => {
+    if (!booking) return;
+    setPayError(null);
+    setPaySuccess(null);
+    const outcome = await onlinePayment.pay(booking.id, booking.serviceName);
+    if (outcome.status === 'paid') {
+      setPaySuccess('Payment successful! Your booking is confirmed.');
+      void refetch();
+    } else if (outcome.status === 'failed') {
+      setPayError(outcome.message);
     }
   };
 
@@ -295,8 +313,28 @@ export default function BookingDetailScreen() {
           />
         ) : (
           <View>
+            {/* Real payment (Razorpay) for a pending booking */}
+            {isRealPayment && (booking.status === 'pending' || booking.status === BookingStatus.PENDING) ? (
+              <View style={styles.demoPaymentCard} testID="booking-detail-payment-card">
+                <Text style={styles.demoPaymentTitle}>Complete your payment</Text>
+                <Text style={styles.demoPaymentDesc}>
+                  Your booking is held until payment is received. Pay securely with UPI, card or net banking.
+                </Text>
+                {payError ? <HBAlert type="error" message={payError} style={styles.alertGap} /> : null}
+                {paySuccess ? <HBAlert type="success" message={paySuccess} style={styles.alertGap} /> : null}
+                <HBButton
+                  title={`Pay ${booking.currency === 'INR' ? '₹' : `${booking.currency} `}${booking.pricing.totalAmount.toFixed(2)}`}
+                  variant="primary"
+                  size="md"
+                  loading={onlinePayment.isVerifying}
+                  onPress={handlePayOnline}
+                  testID="booking-detail-pay-btn"
+                />
+              </View>
+            ) : null}
+
             {/* Demo Payment Card (if booking is pending) */}
-            {(booking.status === 'pending' || booking.status === BookingStatus.PENDING) ? (
+            {!isRealPayment && (booking.status === 'pending' || booking.status === BookingStatus.PENDING) ? (
               <View style={styles.demoPaymentCard} testID="booking-detail-demo-payment-card">
                 <View style={styles.demoPaymentHeaderRow}>
                   <View style={styles.demoPill}>
@@ -922,6 +960,7 @@ export default function BookingDetailScreen() {
           </View>
         </View>
       </Modal>
+      {onlinePayment.checkoutElement}
     </SafeAreaView>
   );
 }

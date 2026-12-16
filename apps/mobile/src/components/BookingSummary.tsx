@@ -38,7 +38,7 @@ export const BookingSummary: React.FC<BookingSummaryProps> = ({
 
   const [simulatedOutcome, setSimulatedOutcome] = useState<SimulatedPaymentOutcome>('success');
   const currencySymbol = pricing?.currency === 'INR' ? '₹' : `${pricing?.currency ?? 'INR'} `;
-  const isDemoMode = paymentPolicy?.paymentIntegrationReady ?? true;
+  const isDemoMode = paymentPolicy?.isDemoPayment ?? paymentPolicy?.paymentIntegrationReady ?? true;
 
   const handlePayPress = () => {
     onConfirmBooking?.(simulatedOutcome);
@@ -179,7 +179,7 @@ export const BookingSummary: React.FC<BookingSummaryProps> = ({
           <View testID={`${testID}-approved-pricing`}>
             <View style={styles.priceRow}>
               <Text style={styles.mutedText}>
-                Demo Service Price ({pricing.pricingModel} × {pricing.quantity})
+                {isDemoMode ? 'Demo Service Price' : 'Service Price'} ({pricing.pricingModel} × {pricing.quantity})
               </Text>
               <Text style={styles.priceValue}>
                 {currencySymbol}
@@ -195,9 +195,11 @@ export const BookingSummary: React.FC<BookingSummaryProps> = ({
             </View>
             <View style={[styles.priceRow, styles.totalRow]}>
               <View>
-                <Text style={styles.totalLabel}>Total Demo Amount</Text>
+                <Text style={styles.totalLabel}>{isDemoMode ? 'Total Demo Amount' : 'Total'}</Text>
                 <Text style={styles.paymentMethodNotice}>
-                  Payment Method: Simulated Online Payment (Prepaid)
+                  {isDemoMode
+                    ? 'Payment Method: Simulated Online Payment (Prepaid)'
+                    : 'Pay online: UPI, cards or net banking (prepaid)'}
                 </Text>
               </View>
               <Text style={styles.totalValue} testID={`${testID}-total-amount`}>
@@ -229,8 +231,8 @@ export const BookingSummary: React.FC<BookingSummaryProps> = ({
       <HBButton
         title={
           canConfirm
-            ? isDemoMode && pricing
-              ? `Pay Demo Amount (${currencySymbol}${pricing.totalAmount.toFixed(2)})`
+            ? pricing
+              ? `${isDemoMode ? 'Pay Demo Amount' : 'Pay'} (${currencySymbol}${pricing.totalAmount.toFixed(2)})`
               : 'Proceed to Confirm'
             : 'Confirmation Unavailable'
         }
