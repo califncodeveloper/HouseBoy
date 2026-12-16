@@ -45,6 +45,8 @@ export interface CustomerAddressDto {
   state: string;
   postalCode: string;
   countryCode: string;
+  latitude?: number | null;
+  longitude?: number | null;
   isDefault: boolean;
   createdAt: string;
   updatedAt: string;
@@ -153,6 +155,8 @@ export interface BookingAddressSnapshotDto {
   city: string;
   state: string;
   postalCode: string;
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 export interface BookingPricingSnapshotDto {

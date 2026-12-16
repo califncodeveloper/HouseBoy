@@ -171,7 +171,15 @@ export default function WorkerBookingDetailScreen() {
   const addressText = booking
     ? `${booking.address.addressLine1}, ${booking.address.city}, ${booking.address.state} ${booking.address.postalCode}`
     : null;
+  const pin =
+    booking?.address.latitude != null && booking.address.longitude != null
+      ? { lat: booking.address.latitude, lon: booking.address.longitude }
+      : null;
   useEffect(() => {
+    if (pin) {
+      setMapUrl(staticMapUrl(pin.lat, pin.lon));
+      return;
+    }
     if (!addressText) return;
     let stale = false;
     geocodeForMap(addressText, booking!.address)
@@ -180,10 +188,14 @@ export default function WorkerBookingDetailScreen() {
     return () => {
       stale = true;
     };
-  }, [addressText]);
+  }, [addressText, pin?.lat, pin?.lon]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const openNavigation = () => {
     if (!booking) return;
+    if (pin) {
+      void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${pin.lat},${pin.lon}`);
+      return;
+    }
     const query = encodeURIComponent(
       `${booking.address.addressLine1}, ${booking.address.city}, ${booking.address.state} ${booking.address.postalCode}`
     );
@@ -313,7 +325,7 @@ export default function WorkerBookingDetailScreen() {
               {mapUrl ? (
                 <TouchableOpacity onPress={openNavigation} activeOpacity={0.85} testID="job-map-preview">
                   <Image source={{ uri: mapUrl }} style={{ height: 140, borderRadius: 8, marginTop: 8 }} resizeMode="cover" />
-                  <Text style={[styles.metaText, { marginBottom: 8 }]}>Approximate area. Tap to open in Maps.</Text>
+                  <Text style={[styles.metaText, { marginBottom: 8 }]}>{pin ? 'Customer-confirmed pin. Tap to open in Maps.' : 'Approximate area. Tap to open in Maps.'}</Text>
                 </TouchableOpacity>
               ) : null}
               <View style={styles.navActions}>

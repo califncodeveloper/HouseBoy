@@ -76,3 +76,32 @@ export async function geocodeForMap(
   if (exact && exact.postalCode === area.postalCode) return exact;
   return geocodeAddress(`${area.city}, ${area.state} ${area.postalCode}`);
 }
+
+export async function reverseGeocode(lat: number, lon: number): Promise<PlaceSuggestion | null> {
+  if (!KEY) return null;
+  const res = await fetch(`https://api.geoapify.com/v1/geocode/reverse?lat=${lat}&lon=${lon}&format=json&apiKey=${KEY}`);
+  if (!res.ok) return null;
+  const body = (await res.json()) as { results?: RawPlace[] };
+  const first = body.results?.[0];
+  return first ? toSuggestion({ ...first, lat, lon }) : null;
+}
+
+/** Leaflet page: the map pans under a fixed centre pin and reports where the pin points. */
+export function mapPickerHtml(lat: number, lon: number): string {
+  const tiles = `https://maps.geoapify.com/v1/tile/osm-bright/{z}/{x}/{y}.png?apiKey=${KEY}`;
+  return `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>html,body,#m{margin:0;height:100%}
+#pin{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-52px 0 0 -13px;z-index:1000;pointer-events:none}
+#pin i{display:block;width:26px;height:26px;background:#1747a0;border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.4)}</style></head>
+<body><div id="m"></div><div id="pin"><i></i></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+var post=function(o){window.ReactNativeWebView.postMessage(JSON.stringify(o))};
+var map=L.map('m',{zoomControl:false}).setView([${lat},${lon}],17);
+L.tileLayer(${JSON.stringify(tiles)},{maxZoom:19,attribution:'Powered by Geoapify | OpenStreetMap contributors'}).addTo(map);
+var report=function(){var c=map.getCenter();post({type:'move',lat:c.lat,lon:c.lng})};
+map.on('moveend',report);report();
+window.goTo=function(a,o){map.setView([a,o],17)};
+</script></body></html>`;
+}

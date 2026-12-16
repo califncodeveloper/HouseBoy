@@ -4,6 +4,8 @@
 
 export interface CustomerAddress {
   id: string;
+  latitude?: number | null;
+  longitude?: number | null;
   label: string;
   recipientName: string;
   recipientPhone: string;
@@ -27,6 +29,8 @@ export interface CreateCustomerAddressPayload {
   city: string;
   state: string;
   postalCode: string;
+  latitude?: number | null;
+  longitude?: number | null;
   isDefault?: boolean;
 }
 

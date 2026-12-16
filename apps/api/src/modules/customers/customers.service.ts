@@ -28,6 +28,8 @@ function mapAddressToDto(addr: {
   state: string;
   postalCode: string;
   countryCode: string;
+  latitude: { toString(): string } | null;
+  longitude: { toString(): string } | null;
   isDefault: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -44,6 +46,8 @@ function mapAddressToDto(addr: {
     state: addr.state,
     postalCode: addr.postalCode,
     countryCode: addr.countryCode,
+    latitude: addr.latitude === null ? null : Number(addr.latitude),
+    longitude: addr.longitude === null ? null : Number(addr.longitude),
     isDefault: addr.isDefault,
     createdAt: addr.createdAt.toISOString(),
     updatedAt: addr.updatedAt.toISOString(),
@@ -124,6 +128,8 @@ export async function createCustomerAddress(
         state: input.state,
         postalCode: input.postalCode,
         countryCode: input.countryCode ?? 'IN',
+        latitude: input.latitude ?? null,
+        longitude: input.longitude ?? null,
         isDefault: shouldBeDefault,
       },
     });
@@ -175,6 +181,8 @@ export async function updateCustomerAddress(
         ...(input.state !== undefined && { state: input.state }),
         ...(input.postalCode !== undefined && { postalCode: input.postalCode }),
         ...(input.countryCode !== undefined && { countryCode: input.countryCode }),
+        ...(input.latitude !== undefined && { latitude: input.latitude }),
+        ...(input.longitude !== undefined && { longitude: input.longitude }),
         ...(input.isDefault !== undefined && { isDefault: input.isDefault }),
       },
     });

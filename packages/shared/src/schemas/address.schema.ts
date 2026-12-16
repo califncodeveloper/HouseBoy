@@ -33,6 +33,9 @@ export const createCustomerAddressSchema = z
       .string()
       .trim()
       .regex(INDIAN_PIN_CODE_REGEX, { message: 'Valid 6-digit Indian PIN code is required' }),
+    // Pin from the map picker; null clears a saved pin on update.
+    latitude: z.number().min(-90).max(90).nullable().optional(),
+    longitude: z.number().min(-180).max(180).nullable().optional(),
     countryCode: z.string().trim().length(2).optional().default('IN'),
     isDefault: z.boolean().optional().default(false),
   })

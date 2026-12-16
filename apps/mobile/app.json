@@ -38,6 +38,12 @@
       ],
       "expo-audio",
       [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "House Boy uses your location to set your service address."
+        }
+      ],
+      [
         "expo-notifications",
         {
           "sounds": [

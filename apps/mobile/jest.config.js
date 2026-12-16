@@ -9,6 +9,7 @@ module.exports = {
     '^expo-notifications$': '<rootDir>/tests/mocks/expo-notifications.ts',
     '^@expo/vector-icons$': '<rootDir>/tests/mocks/vector-icons.ts',
     '^react-native-webview$': '<rootDir>/tests/mocks/react-native-webview.ts',
+    '^expo-location$': '<rootDir>/tests/mocks/expo-location.ts',
     '^expo-speech$': '<rootDir>/tests/mocks/expo-speech.ts',
     '^expo-audio$': '<rootDir>/tests/mocks/expo-audio.ts',
     '^react-native$': '<rootDir>/tests/mocks/react-native.ts',

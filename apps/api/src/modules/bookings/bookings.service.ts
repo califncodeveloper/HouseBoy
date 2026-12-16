@@ -117,6 +117,8 @@ export const bookingSummarySelect = {
   city: true,
   state: true,
   postalCode: true,
+  latitude: true,
+  longitude: true,
   pricingModel: true,
   basePrice: true,
   taxAmount: true,
@@ -322,6 +324,8 @@ function mapBookingToDetail(
       city: b.city,
       state: b.state,
       postalCode: b.postalCode,
+      latitude: b.latitude === null ? null : Number(b.latitude),
+      longitude: b.longitude === null ? null : Number(b.longitude),
     },
     pricing: {
       pricingModel: b.pricingModel as unknown as SharedPricingModel,

@@ -3,6 +3,7 @@ import {
   View,
   Text,
   StyleSheet,
+  Image,
   TouchableOpacity,
   type ViewStyle,
 } from 'react-native';
@@ -12,6 +13,8 @@ import { HBTextInput, type TextInputInstance } from './HBTextInput';
 import { HBButton } from './HBButton';
 import { HBAlert } from './HBAlert';
 import { AddressSearch } from './AddressSearch';
+import { MapPicker, type PickedLocation } from './MapPicker';
+import { geoapifyEnabled, staticMapUrl } from '../services/geoapify';
 import type { CreateCustomerAddressPayload, CustomerAddress } from '../types/customer.types';
 
 export interface AddressFormProps {
@@ -47,6 +50,20 @@ export const AddressForm: React.FC<AddressFormProps> = ({
   const [stateName, setStateName] = useState(initialValues?.state || '');
   const [postalCode, setPostalCode] = useState(initialValues?.postalCode || '');
   const [isDefault, setIsDefault] = useState(initialValues?.isDefault ?? false);
+  const [pin, setPin] = useState<{ lat: number; lon: number } | null>(
+    initialValues?.latitude != null && initialValues?.longitude != null
+      ? { lat: initialValues.latitude, lon: initialValues.longitude }
+      : null
+  );
+  const [mapOpen, setMapOpen] = useState(false);
+
+  const applyPlace = (p: PickedLocation) => {
+    setPin({ lat: p.lat, lon: p.lon });
+    if (p.addressLine1) setAddressLine1(p.addressLine1);
+    if (p.city) setCity(p.city);
+    if (p.state) setStateName(p.state);
+    if (p.postalCode) setPostalCode(p.postalCode);
+  };
 
   const [validationError, setValidationError] = useState<string | null>(null);
   const [prevInitialValues, setPrevInitialValues] = useState(initialValues);
@@ -117,6 +134,8 @@ export const AddressForm: React.FC<AddressFormProps> = ({
       city: city.trim(),
       state: stateName.trim(),
       postalCode: postalCode.trim(),
+      latitude: pin ? pin.lat : null,
+      longitude: pin ? pin.lon : null,
       isDefault,
     };
     console.log(`[ADDRESS FORM] submitting`, payload);
@@ -137,13 +156,34 @@ export const AddressForm: React.FC<AddressFormProps> = ({
       ) : null}
 
       <AddressSearch
-        onSelect={(p) => {
-          setAddressLine1(p.addressLine1);
-          setCity(p.city);
-          setStateName(p.state);
-          setPostalCode(p.postalCode);
-        }}
+        onSelect={(p) => applyPlace(p)}
       />
+
+      {geoapifyEnabled ? (
+        <View style={{ marginBottom: 12 }}>
+          {pin && staticMapUrl(pin.lat, pin.lon, 640, 240) ? (
+            <Image source={{ uri: staticMapUrl(pin.lat, pin.lon, 640, 240) as string }} style={{ height: 120, borderRadius: 8, marginBottom: 8 }} />
+          ) : null}
+          <HBButton
+            title={pin ? 'Change location on map' : 'Pick location on map'}
+            variant="outline"
+            size="md"
+            onPress={() => setMapOpen(true)}
+            testID="address-pick-on-map"
+          />
+          {pin ? <Text style={{ fontSize: 12, color: colors.text.secondary, marginTop: 4 }}>Map pin saved with this address.</Text> : null}
+        </View>
+      ) : null}
+      {mapOpen ? (
+        <MapPicker
+          initial={pin}
+          onClose={() => setMapOpen(false)}
+          onConfirm={(p) => {
+            applyPlace(p);
+            setMapOpen(false);
+          }}
+        />
+      ) : null}
 
       {/* Label selector presets */}
       <View style={styles.labelSection}>

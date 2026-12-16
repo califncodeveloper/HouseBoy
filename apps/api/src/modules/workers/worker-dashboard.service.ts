@@ -40,6 +40,8 @@ export const bookingSummarySelect = {
   city: true,
   state: true,
   postalCode: true,
+  latitude: true,
+  longitude: true,
   pricingModel: true,
   basePrice: true,
   taxAmount: true,
