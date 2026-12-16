@@ -32,6 +32,7 @@ import type {
   UpdateBookingStatusInput,
   ValidateBookingScheduleInput,
 } from '@house-boy/shared';
+import { assertServiceablePincode } from '../../config/coverage.js';
 import { prisma } from '../../config/database.js';
 import { env } from '../../config/env.js';
 import {
@@ -950,6 +951,7 @@ export async function validateBookingSchedule(
       'ADDRESS_NOT_FOUND'
     );
   }
+  assertServiceablePincode(address.postalCode);
 
   const activePricing = service.pricing[0] ?? null;
   let quantity = 1;
@@ -1209,6 +1211,7 @@ export async function createBooking(
         'ADDRESS_NOT_FOUND'
       );
     }
+    assertServiceablePincode(address.postalCode);
 
     // 4. Authoritative pricing & duration calculation
     const unitRate = Number(activePricing.basePrice);

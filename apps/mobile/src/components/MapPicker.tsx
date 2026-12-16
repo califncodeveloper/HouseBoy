@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { HBButton } from './HBButton';
+import { getCoverage, isServiceable, FALLBACK_NOT_SERVICEABLE } from '../services/coverage';
 import { mapPickerHtml, reverseGeocode, type PlaceSuggestion } from '../services/geoapify';
 
 // shortcut: default centre is Chennai, where the service runs today; add per-city defaults when it expands.
@@ -51,7 +52,13 @@ export const MapPicker: React.FC<Props> = ({ initial, onConfirm, onClose }) => {
     setBusy(true);
     const { lat, lon } = center.current;
     const place = await reverseGeocode(lat, lon).catch(() => null);
+    const coverage = await getCoverage();
     setBusy(false);
+    // Unknown pincode (no reverse-geocode result) is let through; the form's PIN check and the server still apply.
+    if (place?.postalCode && !isServiceable(coverage, place.postalCode)) {
+      setMessage(coverage?.notServiceableMessage ?? FALLBACK_NOT_SERVICEABLE);
+      return;
+    }
     onConfirm(place ?? { lat, lon });
   };
 

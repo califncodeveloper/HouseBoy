@@ -13,6 +13,7 @@ import { HBTextInput, type TextInputInstance } from './HBTextInput';
 import { HBButton } from './HBButton';
 import { HBAlert } from './HBAlert';
 import { AddressSearch } from './AddressSearch';
+import { getCoverage, isServiceable, FALLBACK_NOT_SERVICEABLE } from '../services/coverage';
 import { MapPicker, type PickedLocation } from './MapPicker';
 import { geoapifyEnabled, staticMapUrl } from '../services/geoapify';
 import type { CreateCustomerAddressPayload, CustomerAddress } from '../types/customer.types';
@@ -121,6 +122,12 @@ export const AddressForm: React.FC<AddressFormProps> = ({
     if (err) {
       console.log(`[ADDRESS FORM] validation failed: ${err}`);
       setValidationError(err);
+      return;
+    }
+
+    const coverage = await getCoverage();
+    if (!isServiceable(coverage, postalCode)) {
+      setValidationError(coverage?.notServiceableMessage ?? FALLBACK_NOT_SERVICEABLE);
       return;
     }
 

@@ -45,6 +45,16 @@ const envSchema = z
     RAZORPAY_KEY_ID: z.string().optional(),
     RAZORPAY_KEY_SECRET: z.string().optional(),
     RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
+    // Pilot service area (Chennai). Comma-separated pincodes, or * for everywhere. Pending client verification.
+    SERVICEABLE_PINCODES: z
+      .string()
+      .default('600004,600005,600006,600008,600010,600014,600017,600018,600020,600028,600030,600034')
+      .transform((val) =>
+        val
+          .split(',')
+          .map((p) => p.trim())
+          .filter(Boolean)
+      ),
   })
   .superRefine((data, ctx) => {
     // In production, required configurations must be strictly enforced

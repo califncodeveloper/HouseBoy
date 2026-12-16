@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { healthRouter } from './health.routes.js';
+import { coverageRouter } from './coverage.routes.js';
 import { authRouter } from '../modules/auth/index.js';
 import { usersRouter } from '../modules/users/index.js';
 import { customersRouter, adminCustomersRouter } from '../modules/customers/index.js';
@@ -16,6 +17,7 @@ export const apiRouter: Router = Router();
 
 // Health routes
 apiRouter.use(healthRouter);
+apiRouter.use(coverageRouter);
 
 // Module routes
 apiRouter.use('/auth', authRouter);
