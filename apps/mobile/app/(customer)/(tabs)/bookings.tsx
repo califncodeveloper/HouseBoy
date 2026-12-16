@@ -1,3 +1,4 @@
+import { formatIstTime } from '../../../src/utils/time';
 import React, { useState, useCallback } from 'react';
 import {
   View,
@@ -32,12 +33,7 @@ const FILTER_TABS: { key: BookingFilterTab; label: string }[] = [
 function formatSlotTime(isoOrTime: string): string {
   if (!isoOrTime) return '';
   if (/^\d{2}:\d{2}/.test(isoOrTime)) return isoOrTime.slice(0, 5);
-  const dt = new Date(isoOrTime);
-  if (Number.isNaN(dt.getTime())) return isoOrTime;
-  return `${dt.getUTCHours().toString().padStart(2, '0')}:${dt
-    .getUTCMinutes()
-    .toString()
-    .padStart(2, '0')}`;
+  return formatIstTime(isoOrTime);
 }
 
 function formatDisplayDateTime(iso: string | null | undefined): string {

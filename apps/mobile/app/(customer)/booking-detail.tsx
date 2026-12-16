@@ -1,3 +1,4 @@
+import { formatIstTime } from '../../src/utils/time';
 import React, { useState } from 'react';
 import {
   View,
@@ -41,12 +42,7 @@ import type { SimulatedPaymentOutcome } from '../../src/types/customer.types';
 
 function formatTime(iso: string): string {
   if (!iso) return '';
-  const dt = new Date(iso);
-  if (Number.isNaN(dt.getTime())) return iso;
-  return `${dt.getUTCHours().toString().padStart(2, '0')}:${dt
-    .getUTCMinutes()
-    .toString()
-    .padStart(2, '0')}`;
+  return formatIstTime(iso);
 }
 
 function formatDateTime(iso: string | null | undefined): string {

@@ -1,3 +1,4 @@
+import { formatIstTime } from '../utils/time';
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import type { BookingSummaryDto } from '@house-boy/shared';
@@ -10,14 +11,6 @@ interface WorkerJobCardProps {
   testID?: string;
 }
 
-function formatUtcTime(iso: string): string {
-  const dt = new Date(iso);
-  if (Number.isNaN(dt.getTime())) return iso;
-  return `${dt.getUTCHours().toString().padStart(2, '0')}:${dt
-    .getUTCMinutes()
-    .toString()
-    .padStart(2, '0')}`;
-}
 
 export const WorkerJobCard: React.FC<WorkerJobCardProps> = ({
   job,
@@ -45,8 +38,8 @@ export const WorkerJobCard: React.FC<WorkerJobCardProps> = ({
         <View style={styles.detailRow}>
           <Glyph style={styles.icon}>📅</Glyph>
           <Text style={styles.detailText}>
-            {job.scheduledDate} • {formatUtcTime(job.scheduledStartTime)} –{' '}
-            {formatUtcTime(job.scheduledEndTime)}
+            {job.scheduledDate} • {formatIstTime(job.scheduledStartTime)} –{' '}
+            {formatIstTime(job.scheduledEndTime)}
           </Text>
         </View>
 

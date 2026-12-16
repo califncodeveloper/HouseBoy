@@ -1,3 +1,4 @@
+import { formatIstTime } from '../utils/time';
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import type { BookingSummaryDto } from '@house-boy/shared';
@@ -13,14 +14,6 @@ interface WorkerOfferCardProps {
   testID?: string;
 }
 
-function formatUtcTime(iso: string): string {
-  const dt = new Date(iso);
-  if (Number.isNaN(dt.getTime())) return iso;
-  return `${dt.getUTCHours().toString().padStart(2, '0')}:${dt
-    .getUTCMinutes()
-    .toString()
-    .padStart(2, '0')}`;
-}
 
 export const WorkerOfferCard: React.FC<WorkerOfferCardProps> = ({
   offer,
@@ -96,8 +89,8 @@ export const WorkerOfferCard: React.FC<WorkerOfferCardProps> = ({
         <View style={styles.infoRow}>
           <Glyph style={styles.infoIcon}>📅</Glyph>
           <Text style={styles.infoText}>
-            {offer.scheduledDate} • {formatUtcTime(offer.scheduledStartTime)} –{' '}
-            {formatUtcTime(offer.scheduledEndTime)} ({offer.estimatedDurationMinutes} mins)
+            {offer.scheduledDate} • {formatIstTime(offer.scheduledStartTime)} –{' '}
+            {formatIstTime(offer.scheduledEndTime)} ({offer.estimatedDurationMinutes} mins)
           </Text>
         </View>
 

@@ -1,3 +1,4 @@
+import { formatIstTime } from '../../src/utils/time';
 import React, { useState } from 'react';
 import {
   Alert,
@@ -34,14 +35,6 @@ import {
 } from '../../src/components';
 import { colors } from '../../src/theme/colors';
 
-function formatUtcTime(iso: string): string {
-  const dt = new Date(iso);
-  if (Number.isNaN(dt.getTime())) return iso;
-  return `${dt.getUTCHours().toString().padStart(2, '0')}:${dt
-    .getUTCMinutes()
-    .toString()
-    .padStart(2, '0')}`;
-}
 
 function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return '';
@@ -260,8 +253,8 @@ export default function WorkerBookingDetailScreen() {
                 <Text style={styles.serviceDescriptionText}>{booking.serviceDescription}</Text>
               ) : null}
               <Text style={styles.metaText}>
-                {booking.scheduledDate} • {formatUtcTime(booking.scheduledStartTime)} –{' '}
-                {formatUtcTime(booking.scheduledEndTime)} ({booking.estimatedDurationMinutes} mins)
+                {booking.scheduledDate} • {formatIstTime(booking.scheduledStartTime)} –{' '}
+                {formatIstTime(booking.scheduledEndTime)} ({booking.estimatedDurationMinutes} mins)
               </Text>
             </View>
 
