@@ -3258,6 +3258,7 @@ export async function listOpenJobsForWorker(workerProfileId: string): Promise<Bo
       status: BookingStatus.confirmed,
       scheduledStartTime: { gt: now },
       serviceId: { in: worker.workerServices.map((ws) => ws.serviceId) },
+      customerProfile: { userId: { not: worker.userId } }, // never offer a worker their own booking
       assignments: {
         none: { status: { in: [AssignmentStatus.offered, AssignmentStatus.accepted] } },
       },
@@ -3308,6 +3309,9 @@ export async function claimOpenJob(
         },
       });
       if (!booking) throw new NotFoundError('Booking not found', 'BOOKING_NOT_FOUND');
+      if (booking.customerProfile.userId === workerUserId) {
+        throw new ConflictError('You cannot accept your own booking', 'OWN_BOOKING_NOT_ALLOWED');
+      }
       if (booking.assignments.length > 0) throw taken();
       if (booking.status === BookingStatus.cancelled) {
         throw new ConflictError('This booking was cancelled', 'JOB_NO_LONGER_AVAILABLE');
@@ -3441,6 +3445,7 @@ export async function alertEligibleWorkersOfOpenJob(bookingId: string): Promise<
         scheduledStartTime: true,
         scheduledEndTime: true,
         service: { select: { name: true, slug: true } },
+        customerProfile: { select: { userId: true } },
       },
     });
     if (!booking || booking.status !== BookingStatus.confirmed) return 0;
@@ -3451,6 +3456,7 @@ export async function alertEligibleWorkersOfOpenJob(bookingId: string): Promise<
         isVerified: true,
         isAvailable: true,
         user: { status: UserStatus.active, deletedAt: null },
+        userId: { not: booking.customerProfile.userId },
         workerServices: { some: { serviceId: booking.serviceId, isActive: true } },
       },
       select: { id: true, userId: true },

@@ -124,4 +124,12 @@ describe('claimOpenJob: first worker to accept wins', () => {
       code: 'JOB_ALREADY_TAKEN',
     });
   });
+
+  it('refuses a worker claiming a booking made from their own customer account', async () => {
+    const db = installFakeDb();
+    await expect(claimOpenJob(BOOKING_ID, 'worker-A', 'customer-user')).rejects.toMatchObject({
+      code: 'OWN_BOOKING_NOT_ALLOWED',
+    });
+    expect(db.assigned).toBe(false);
+  });
 });
