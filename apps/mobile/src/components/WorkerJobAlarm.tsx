@@ -4,13 +4,27 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../hooks/useAuth';
 import { OPEN_JOBS_KEY, useJobAlarm } from '../hooks/useJobAlarm';
 import { registerDeviceForPush } from '../services/push.service';
+import { apiClient } from '../services/apiClient';
+import { useAuthStore } from '../store/auth.store';
 import { JobAlarmModal } from './JobAlarmModal';
 
 /** Mounted once in the worker layout: registers for push and rings on new open jobs. */
 export const WorkerJobAlarm: React.FC = () => {
-  const { isWorkerApproved } = useAuth();
+  const { isWorkerApproved, isWorkerPending } = useAuth();
   const queryClient = useQueryClient();
   const { jobs, accept, silence, acceptingId, notice } = useJobAlarm(Boolean(isWorkerApproved));
+
+  // Approval happens on the server while the app is open: re-read the profile quietly until it flips.
+  useEffect(() => {
+    if (!isWorkerPending) return;
+    const timer = setInterval(() => {
+      apiClient
+        .get('/auth/me')
+        .then((res) => useAuthStore.getState().setBackendProfile(res.data.data))
+        .catch(() => {});
+    }, 15_000);
+    return () => clearInterval(timer);
+  }, [isWorkerPending]);
 
   useEffect(() => {
     if (isWorkerApproved) void registerDeviceForPush();
