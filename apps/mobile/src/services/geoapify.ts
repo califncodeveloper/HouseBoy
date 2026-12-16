@@ -60,6 +60,19 @@ export function staticMapUrl(lat: number, lon: number, width = 640, height = 280
   if (!KEY) return null;
   return (
     `https://maps.geoapify.com/v1/staticmap?style=osm-bright&width=${width}&height=${height}` +
-    `&center=lonlat:${lon},${lat}&zoom=15&marker=lonlat:${lon},${lat};color:%231747A0;size:large&apiKey=${KEY}`
+    `&center=lonlat:${lon},${lat}&zoom=15&marker=lonlat:${lon},${lat};color:%231747a0;size:x-large&apiKey=${KEY}`
   );
+}
+
+/**
+ * Map position for a booking address. Free-text lookups can land in the wrong city when a building
+ * name is unknown, so a result is only trusted if its pincode matches; otherwise use the pincode's area.
+ */
+export async function geocodeForMap(
+  fullText: string,
+  area: { city: string; state: string; postalCode: string }
+): Promise<PlaceSuggestion | null> {
+  const exact = await geocodeAddress(fullText);
+  if (exact && exact.postalCode === area.postalCode) return exact;
+  return geocodeAddress(`${area.city}, ${area.state} ${area.postalCode}`);
 }

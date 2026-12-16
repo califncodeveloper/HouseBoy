@@ -1,5 +1,5 @@
 import { formatIstTime } from '../../src/utils/time';
-import { geocodeAddress, staticMapUrl } from '../../src/services/geoapify';
+import { geocodeForMap, staticMapUrl } from '../../src/services/geoapify';
 import React, { useEffect, useState } from 'react';
 import {
   Alert,
@@ -174,7 +174,7 @@ export default function WorkerBookingDetailScreen() {
   useEffect(() => {
     if (!addressText) return;
     let stale = false;
-    geocodeAddress(addressText)
+    geocodeForMap(addressText, booking!.address)
       .then((p) => !stale && setMapUrl(p ? staticMapUrl(p.lat, p.lon) : null))
       .catch(() => {});
     return () => {
@@ -312,7 +312,8 @@ export default function WorkerBookingDetailScreen() {
               </Text>
               {mapUrl ? (
                 <TouchableOpacity onPress={openNavigation} activeOpacity={0.85} testID="job-map-preview">
-                  <Image source={{ uri: mapUrl }} style={{ height: 140, borderRadius: 8, marginVertical: 8 }} resizeMode="cover" />
+                  <Image source={{ uri: mapUrl }} style={{ height: 140, borderRadius: 8, marginTop: 8 }} resizeMode="cover" />
+                  <Text style={[styles.metaText, { marginBottom: 8 }]}>Approximate area. Tap to open in Maps.</Text>
                 </TouchableOpacity>
               ) : null}
               <View style={styles.navActions}>
