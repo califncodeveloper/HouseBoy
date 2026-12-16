@@ -3,10 +3,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { BookingSummaryDto } from '@house-boy/shared';
 import { claimOpenJob, fetchOpenJobs } from '../services/worker.service';
 import { createNativeJobAlarm } from '../services/jobAlarmNative';
-import { pickAlarmJob, type JobAlarm } from '../services/jobAlarm';
+import * as Speech from 'expo-speech';
+import { jobAnnouncement, pickAlarmJob, type JobAlarm } from '../services/jobAlarm';
 
 export const OPEN_JOBS_KEY = ['worker', 'open-jobs'] as const;
 const POLL_MS = 5_000;
+const SPEAK_REPEAT_MS = 12_000;
 
 function errorCode(err: unknown): string | undefined {
   return (err as { response?: { data?: { error?: { code?: string } } } })?.response?.data?.error?.code;
@@ -41,6 +43,19 @@ export function useJobAlarm(enabled: boolean) {
   }, [enabled, current]);
 
   useEffect(() => () => alarmRef.current?.stop(), []);
+
+  // Read the job out loud, repeating until it is accepted, silenced or taken by someone else.
+  useEffect(() => {
+    if (!enabled || !current) return;
+    const text = jobAnnouncement(current);
+    const speak = () => Speech.speak(text, { language: 'en-IN', rate: 0.95 });
+    speak();
+    const timer = setInterval(speak, SPEAK_REPEAT_MS);
+    return () => {
+      clearInterval(timer);
+      void Speech.stop();
+    };
+  }, [enabled, current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const claim = useMutation({
     mutationFn: (bookingId: string) => claimOpenJob(bookingId),

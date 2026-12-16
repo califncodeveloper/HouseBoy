@@ -41,3 +41,25 @@ export function pickAlarmJob<T extends { id: string }>(
 ): T | undefined {
   return openJobs.find((job) => !silencedIds.has(job.id));
 }
+
+/** What the phone says aloud for an open job (Rapido-style voice announcement). */
+export function jobAnnouncement(job: {
+  serviceName: string;
+  totalAmount: string | number;
+  scheduledStartTime: string;
+  addressSummary?: string | null;
+}): string {
+  const d = new Date(job.scheduledStartTime);
+  const when = Number.isNaN(d.getTime())
+    ? ''
+    : d.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', hour: 'numeric', minute: '2-digit' });
+  const parts = [
+    'New job request.',
+    `${job.serviceName.replace('&', 'and')}.`,
+    `${job.totalAmount} rupees.`,
+    when && `${when}.`,
+    job.addressSummary && `${job.addressSummary.replace(/\s+/g, ' ')}.`,
+    'Tap accept to take this job.',
+  ];
+  return parts.filter(Boolean).join(' ');
+}

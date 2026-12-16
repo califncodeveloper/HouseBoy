@@ -290,7 +290,7 @@ export default function RegisterScreen() {
               key="register-phone-input"
               ref={phoneInputRef}
               label="Phone Number"
-              placeholder="e.g. +1 555-019-2834"
+              placeholder="e.g. +91 98765 43210"
               value={phone}
               onChangeText={(text) => {
                 setPhone(text);
