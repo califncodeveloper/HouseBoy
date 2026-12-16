@@ -205,7 +205,8 @@ export async function syncUserIdentity(
         data: {
           fullName: cleanFullName,
           avatarUrl: resolvedAvatarUrl ?? existingUserByUid.avatarUrl,
-          ...(resolvedPhone !== undefined ? { phone: resolvedPhone } : {}),
+          // Never wipe a saved phone just because this login's token carries none.
+          ...(resolvedPhone ? { phone: resolvedPhone } : {}),
           ...(cleanEmail !== existingUserByUid.email ? { email: cleanEmail } : {}),
           emailVerified: emailVerified || existingUserByUid.emailVerified,
           phoneVerified: phoneVerified || existingUserByUid.phoneVerified,

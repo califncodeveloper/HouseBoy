@@ -1,4 +1,5 @@
-import { Response, NextFunction } from 'express';
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { Request, Response, NextFunction } from 'express';
 import { env } from '../../config/env.js';
 import { sendPaginatedSuccess, sendSuccess } from '../../common/utils/response.js';
 import { UnauthorizedError } from '../../common/errors/app-error.js';
@@ -7,6 +8,7 @@ import {
   initiatePayment,
   processDemoPayment,
   verifyRazorpayPayment,
+  captureRazorpayFromWebhook,
   getBookingPayment,
   getAdminPaymentTransactions,
   getAdminRevenueSummary,
@@ -158,5 +160,45 @@ export async function getAdminRevenueSummaryHandler(_req: AuthenticatedRequest, 
     return sendSuccess(res, 'Revenue and demo volume summary retrieved', result);
   } catch (error) {
     next(error);
+  }
+}
+
+const WEBHOOK_EVENTS = new Set(['payment.captured', 'order.paid']);
+
+/** Public endpoint: trust comes only from the HMAC of the raw body, keyed by the webhook secret. */
+export async function razorpayWebhookHandler(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+  const secret = env.RAZORPAY_WEBHOOK_SECRET;
+  const signature = req.header('x-razorpay-signature');
+  const raw = req.body as Buffer;
+  if (!secret || !Buffer.isBuffer(raw)) {
+    res.status(503).json({ success: false });
+    return;
+  }
+  const expected = createHmac('sha256', secret).update(raw).digest('hex');
+  const a = Buffer.from(expected);
+  const b = Buffer.from(signature ?? '');
+  if (a.length !== b.length || !timingSafeEqual(a, b)) {
+    res.status(400).json({ success: false });
+    return;
+  }
+
+  const body = JSON.parse(raw.toString('utf8')) as {
+    event?: string;
+    payload?: { payment?: { entity?: { id?: string; order_id?: string; amount?: number; method?: string; status?: string } } };
+  };
+  const payment = body.payload?.payment?.entity;
+  if (WEBHOOK_EVENTS.has(body.event ?? '') && payment?.id && payment.order_id && typeof payment.amount === 'number') {
+    await captureRazorpayFromWebhook({
+      orderId: payment.order_id,
+      paymentId: payment.id,
+      amountMinor: payment.amount,
+      method: payment.method,
+    });
+  }
+  // Always 200 for valid signatures so Razorpay stops retrying events we do not act on.
+  res.status(200).json({ success: true });
+  } catch (err) {
+    next(err);
   }
 }

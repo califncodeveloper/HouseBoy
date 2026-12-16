@@ -4,6 +4,11 @@ import { createJobAlarm, type JobAlarm } from './jobAlarm';
 
 let player: AudioPlayer | null = null;
 
+/** Quiet the siren while the job is read aloud so the two don't talk over each other. */
+export function duckAlarmSound(ducked: boolean) {
+  if (player) player.volume = ducked ? 0.15 : 1;
+}
+
 /** Real device alarm: looping siren (plays even in silent mode) + repeating vibration. */
 export function createNativeJobAlarm(): JobAlarm {
   return createJobAlarm({

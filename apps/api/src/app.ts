@@ -5,6 +5,7 @@ import cors from 'cors';
 import { pinoHttp } from 'pino-http';
 import { env } from './config/env.js';
 import { corsOptions } from './config/cors.js';
+import { privacyPolicyHtml } from './config/privacy-policy.js';
 import { logger } from './common/utils/logger.js';
 import { requestIdMiddleware } from './common/middleware/request-id.middleware.js';
 import { notFoundHandler } from './common/middleware/not-found.middleware.js';
@@ -51,12 +52,16 @@ export function createApp(): Express {
     })
   );
 
-  // 6. Body parsers
+  // 6. Body parsers (the Razorpay webhook needs the exact raw bytes for its signature)
+  app.use(`${env.API_PREFIX}/payments/webhook`, express.raw({ type: '*/*', limit: '1mb' }));
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
   // 7. API Documentation (Swagger)
   setupSwagger(app);
+
+  // Public privacy policy (required for store listings)
+  app.get('/privacy', (_req, res) => res.type('html').send(privacyPolicyHtml));
 
   // 8. Versioned API routes
   app.use(env.API_PREFIX, apiRouter);

@@ -197,6 +197,15 @@ export async function getServices(
     hasPrevPage: page > 1,
   };
 
+  // shortcut: reorders within the fetched page only, fine for a ~20-service catalog; move into the query if it grows.
+  if (searchTerm && !query.sortBy && !query.sort) {
+    const needle = searchTerm.toLowerCase();
+    services.sort(
+      (a, b) =>
+        Number(!a.name.toLowerCase().includes(needle)) - Number(!b.name.toLowerCase().includes(needle))
+    );
+  }
+
   const items: ServiceSummary[] = services.map((svc) => {
     const currentRate = svc.pricing[0] ?? null;
     return {

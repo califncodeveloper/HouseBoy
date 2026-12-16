@@ -20,11 +20,15 @@ import {
   initiatePaymentHandler,
   processDemoPaymentHandler,
   verifyRazorpayPaymentHandler,
+  razorpayWebhookHandler,
   getAdminPaymentTransactionsHandler,
   getAdminRevenueSummaryHandler,
 } from './payments.controller.js';
 
 export const paymentsRouter: Router = Router();
+
+// Razorpay server-to-server callback. Body is parsed raw in app.ts so the signature can be checked.
+paymentsRouter.post('/webhook', razorpayWebhookHandler);
 
 // Public / Authenticated Payment System Configuration
 paymentsRouter.get('/config', getPaymentConfigHandler);

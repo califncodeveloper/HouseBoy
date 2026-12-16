@@ -625,6 +625,76 @@ export async function verifyRazorpayPayment(
 }
 
 /**
+ * Razorpay webhook (payment.captured / order.paid): confirms a booking whose customer paid
+ * but never came back to the app. Safe to receive repeatedly and alongside the in-app verify.
+ */
+export async function captureRazorpayFromWebhook(event: {
+  orderId: string;
+  paymentId: string;
+  amountMinor: number;
+  method?: string;
+}): Promise<'confirmed' | 'already_done' | 'unknown_order' | 'amount_mismatch'> {
+  const confirmation: { current: { bookingId: string; bookingReference: string; userId: string } | null } = {
+    current: null,
+  };
+
+  const outcome = await prisma.$transaction(async (tx) => {
+    const order = await tx.paymentTransaction.findFirst({
+      where: { provider: PaymentProvider.razorpay, providerOrderId: event.orderId },
+      include: { payment: true },
+    });
+    if (!order) return 'unknown_order' as const;
+
+    await lockBookingRow(tx, order.payment.bookingId);
+    const fresh = await tx.paymentTransaction.findUnique({ where: { id: order.id } });
+    if (!fresh || fresh.status === TransactionStatus.captured) return 'already_done' as const;
+
+    const booking = await tx.booking.findUnique({
+      where: { id: order.payment.bookingId },
+      include: { customerProfile: { select: { userId: true } } },
+    });
+    if (!booking) return 'unknown_order' as const;
+    if (Math.round(Number(booking.totalAmount) * 100) !== event.amountMinor) return 'amount_mismatch' as const;
+
+    await tx.paymentTransaction.update({
+      where: { id: order.id },
+      data: {
+        status: TransactionStatus.captured,
+        providerPaymentId: event.paymentId,
+        paymentMethod: event.method ? `razorpay_${event.method}` : 'razorpay',
+        errorCode: null,
+        errorDescription: null,
+      },
+    });
+    await tx.payment.update({
+      where: { id: order.payment.id },
+      data: { status: PaymentStatus.paid, paidAmount: booking.totalAmount },
+    });
+    if (booking.status === BookingStatus.pending) {
+      await tx.booking.update({ where: { id: booking.id }, data: { status: BookingStatus.confirmed } });
+      await tx.bookingStatusHistory.create({
+        data: {
+          bookingId: booking.id,
+          fromStatus: booking.status,
+          toStatus: BookingStatus.confirmed,
+          changedByUserId: booking.customerProfile.userId,
+          reason: 'Booking confirmed via Razorpay webhook',
+        },
+      });
+      confirmation.current = {
+        bookingId: booking.id,
+        bookingReference: booking.bookingReference,
+        userId: booking.customerProfile.userId,
+      };
+    }
+    return 'confirmed' as const;
+  });
+
+  if (confirmation.current) await dispatchBookingConfirmed(confirmation.current, false);
+  return outcome;
+}
+
+/**
  * Retrieves payment and transaction details for a booking.
  */
 export async function getBookingPayment(

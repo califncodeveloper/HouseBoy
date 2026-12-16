@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { BookingSummaryDto } from '@house-boy/shared';
 import { claimOpenJob, fetchOpenJobs } from '../services/worker.service';
-import { createNativeJobAlarm } from '../services/jobAlarmNative';
+import { createNativeJobAlarm, duckAlarmSound } from '../services/jobAlarmNative';
 import * as Speech from 'expo-speech';
 import { jobAnnouncement, pickAlarmJob, type JobAlarm } from '../services/jobAlarm';
 
@@ -48,12 +48,22 @@ export function useJobAlarm(enabled: boolean) {
   useEffect(() => {
     if (!enabled || !current) return;
     const text = jobAnnouncement(current);
-    const speak = () => Speech.speak(text, { language: 'en-IN', rate: 0.95 });
+    const restore = () => duckAlarmSound(false);
+    const speak = () =>
+      Speech.speak(text, {
+        language: 'en-IN',
+        rate: 0.95,
+        onStart: () => duckAlarmSound(true),
+        onDone: restore,
+        onStopped: restore,
+        onError: restore,
+      });
     speak();
     const timer = setInterval(speak, SPEAK_REPEAT_MS);
     return () => {
       clearInterval(timer);
       void Speech.stop();
+      restore();
     };
   }, [enabled, current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
