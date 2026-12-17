@@ -6,8 +6,11 @@ export const NOT_SERVICEABLE_MESSAGE =
 
 export const servesEverywhere = () => env.SERVICEABLE_PINCODES.includes('*');
 
+// All Chennai pincodes start with 600; SERVICEABLE_PINCODES adds extras (e.g. suburbs) beyond that.
+export const isChennaiPincode = (pincode: string) => /^600\d{3}$/.test(pincode.trim());
+
 export const isServiceablePincode = (pincode: string) =>
-  servesEverywhere() || env.SERVICEABLE_PINCODES.includes(pincode.trim());
+  servesEverywhere() || isChennaiPincode(pincode) || env.SERVICEABLE_PINCODES.includes(pincode.trim());
 
 export function assertServiceablePincode(pincode: string): void {
   if (!isServiceablePincode(pincode)) {

@@ -26,4 +26,4 @@ export function getCoverage(): Promise<Coverage | null> {
 }
 
 export const isServiceable = (coverage: Coverage | null, pincode: string): boolean =>
-  !coverage || coverage.everywhere || coverage.pincodes.includes(pincode.trim());
+  !coverage || coverage.everywhere || /^600\d{3}$/.test(pincode.trim()) || coverage.pincodes.includes(pincode.trim());

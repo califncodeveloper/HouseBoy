@@ -12,6 +12,7 @@ describe('serviceable area', () => {
     env.SERVICEABLE_PINCODES = ['600028', '600004'];
     expect(isServiceablePincode('600028')).toBe(true);
     expect(isServiceablePincode('560001')).toBe(false);
+    expect(isServiceablePincode('600099')).toBe(true); // any Chennai pincode
     expect(() => assertServiceablePincode('560001')).toThrow(expect.objectContaining({ code: 'AREA_NOT_SERVICEABLE' }));
   });
 

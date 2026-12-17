@@ -7,6 +7,7 @@ describe('isServiceable', () => {
     expect(isServiceable(chennai, '600028')).toBe(true);
     expect(isServiceable(chennai, ' 600028 ')).toBe(true);
     expect(isServiceable(chennai, '560001')).toBe(false);
+    expect(isServiceable(chennai, '600099')).toBe(true); // any Chennai pincode
   });
 
   it('allows everything when the server serves everywhere or is unreachable', () => {
